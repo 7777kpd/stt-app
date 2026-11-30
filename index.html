@@ -380,7 +380,7 @@ function spColor(v, cat) {
 }
 function scoreParts(p) {
   const f = v => (Math.round(v * 10) / 10).toFixed(1);
-  const parts = [['Системная', p.sys, 0], ['Чистая', p.clean, 0], ['СТТ точек', p.stt, 0], ['Категории', p.cats, 1], ['Задачи СВ', p.tasks, 1]];
+  const parts = [['Системная', p.sys, 0], ['Чистая', p.clean, 0], ['СТТ точек', p.stt, 0], ['Категории', p.cats, 1], ['Удержание базы', p.tasks, 1]];
   const used = parts.filter(x => x[1] != null).map(x => f(x[1]));
   // 16.10.2026: нагрузка — строкой под плашками и подписанным слагаемым в формуле
   // 16.10.2026: в балл нагрузка — не больше 120 (полная цифра — в строке)
@@ -405,7 +405,7 @@ function raHero(label, place, total, score, gap) {
 }
 function raParts(r) {
   return [['Системная', r.sys, 0], ['Чистая', r.net, 0], ['СТТ точек', r.stt_pct, 0], ['Категории', r.cats_pct, 1],
-          ['Задачи СВ', r.focus_pct, 1], ['Нагрузка', r.load_score, 0]].filter(x => x[1] != null);
+          ['Удержание базы', r.focus_pct, 1], ['Нагрузка', r.load_score, 0]].filter(x => x[1] != null);
 }
 function raRow(r, isMe, open) {
   const parts = raParts(r), f = v => (Math.round(v * 10) / 10).toFixed(1);
@@ -1409,7 +1409,7 @@ function buildSttScreen(data) {
     const isMe = (myName || data.my_name) && r.agent === (myName || data.my_name);
     const color = r.avg_score >= 75 ? 'var(--green-bright)' : r.avg_score >= 50 ? 'var(--yellow-bright)' : 'var(--red-bright)';
     const chips = catChipsBlockA(r.categories);   // 04.10.2026: шкала категорий 90/80, худшие сначала
-    // 15.10.2026: «Задачи СВ» — плитка в частях балла
+    // 15.10.2026: «Удержание базы» — плитка в частях балла
     const parts = scoreParts({ sys: r.sys, clean: r.net, stt: r.stt_pct, cats: r.cats_pct, tasks: r.focus_pct, load: r.load_score, loadRaw: r.load_pct, avg: r.avg_score });
     return `<div style="border:${isMe ? '2px solid var(--text)' : '1px solid var(--border)'};border-radius:12px;padding:12px 14px;margin-bottom:8px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -1833,11 +1833,11 @@ function _focusTasksCardHtml(data) {
   const total = data.focus_tasks_total || 0;
   const completed = data.focus_tasks_completed || 0;
   // 13.10.2026: задач нет, а плановые визиты были — точек с 2+ пропусками подряд
-  // не возникло: «Задачи СВ» выполнены на 100%. Нет и визитов — карточку не показываем.
+  // не возникло: «Удержание базы» выполнены на 100%. Нет и визитов — карточку не показываем.
   if (!total) {
     if (!(data.planned_visits || data.passed_visits)) return '';
     return `<div class="stt-card" style="border-left:3px solid #B8862B;display:flex;align-items:center;justify-content:space-between;">
-      <div style="display:flex;align-items:center;gap:7px;"><span>🎯</span><span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#B8862B;">Задачи СВ</span></div>
+      <div style="display:flex;align-items:center;gap:7px;"><span>🎯</span><span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#B8862B;">Удержание базы</span></div>
       <div style="text-align:right;"><div style="font-size:20px;font-weight:700;color:#3FAE6A;">100%</div>
         <div style="font-size:9px;color:var(--muted);">точек с 2+ пропусками не было</div></div>
     </div>`;
@@ -1848,7 +1848,7 @@ function _focusTasksCardHtml(data) {
   const colorBg = pct >= 90 ? '#EAF3DE' : pct >= 80 ? '#FAEEDA' : '#FCEBEB';
   return `<details class="stt-card" style="border-left:3px solid #B8862B;">
     <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;">
-      <span class="stt-card-head" style="margin:0"><span>🎯</span><span class="stt-card-title" style="color:#B8862B;">Задачи СВ</span></span>
+      <span class="stt-card-head" style="margin:0"><span>🎯</span><span class="stt-card-title" style="color:#B8862B;">Удержание базы</span></span>
       <span style="display:flex;align-items:center;gap:8px;">
         <span style="text-align:right;">
           <span style="display:block;font-size:20px;font-weight:700;color:${color};line-height:1;">${pct}%</span>
