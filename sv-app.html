@@ -350,7 +350,7 @@
 <script>
 // ============================================================
 // 04.10.2026: ДВЕ ШКАЛЫ ЦВЕТА — одна для всех экранов дашборда.
-//   Категории и «Задачи СВ»: ≥90 зелёный · 80–89 жёлтый · <80 красный.
+//   Категории и «Удержание базы»: ≥90 зелёный · 80–89 жёлтый · <80 красный.
 //   Система (системная, чистая, СТТ точек, «Клиентская база»): ≥75 · 50–74 · <50.
 // Порог меняется здесь — и везде сразу.
 // ============================================================
@@ -360,10 +360,10 @@ function catColor(v) { return 'var(--' + catLevel(v) + ')'; }
 function sysColor(v) { return 'var(--' + sysLevel(v) + ')'; }
 // 15.10.2026: ЕДИНЫЙ БАЛЛ — одинаковый на всех дашбордах (СВ, ТМ, руководитель).
 // Балл = среднее: Системная, Чистая, СТТ точек, Категории (одно число — среднее),
-// Задачи СВ, Нагрузка визитов (строкой под плашками); у ТМ и выше ещё ТОП-5.
+// Удержание базы, Нагрузка визитов (строкой под плашками); у ТМ и выше ещё ТОП-5.
 function scoreParts(p) {
   const f = v => (Math.round(v * 10) / 10).toFixed(1);
-  const parts = [['Системная', p.sys, 0], ['Чистая', p.clean, 0], ['СТТ точек', p.stt, 0], ['Категории', p.cats, 1], ['Задачи СВ', p.tasks, 1]];
+  const parts = [['Системная', p.sys, 0], ['Чистая', p.clean, 0], ['СТТ точек', p.stt, 0], ['Категории', p.cats, 1], ['Удержание базы', p.tasks, 1]];
   if (p.top5In) parts.push(['ТОП-5 отстающих', p.top5, 0]);
   const used = parts.filter(x => x[1] != null).map(x => f(x[1]));
   // 16.10.2026: нагрузка — строкой под плашками и подписанным слагаемым в формуле
@@ -919,11 +919,11 @@ function _focusTasksCardHtmlSv(data) {
   const total = data.focus_tasks_total || 0;
   const completed = data.focus_tasks_completed || 0;
   // 13.10.2026: задач нет, а плановые визиты были — точек с 2+ пропусками подряд
-  // не возникло: «Задачи СВ» выполнены на 100%. Нет и визитов — карточку не показываем.
+  // не возникло: «Удержание базы» выполнены на 100%. Нет и визитов — карточку не показываем.
   if (!total) {
     if (!(data.planned_visits || data.passed_visits)) return '';
     return `<div class="card" style="border-left:3px solid #B8862B;display:flex;align-items:center;justify-content:space-between;">
-      <div style="display:flex;align-items:center;gap:7px;"><span>🎯</span><span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#B8862B;">Задачи СВ</span></div>
+      <div style="display:flex;align-items:center;gap:7px;"><span>🎯</span><span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#B8862B;">Удержание базы</span></div>
       <div style="text-align:right;"><div style="font-size:20px;font-weight:700;color:#3FAE6A;">100%</div>
         <div style="font-size:9px;color:var(--ink-soft);">точек с 2+ пропусками не было</div></div>
     </div>`;
@@ -950,7 +950,7 @@ function _focusTasksCardHtmlSv(data) {
   return `<details class="card" style="border-left:3px solid #B8862B;">
     <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;">
       <div style="display:flex;align-items:center;gap:7px;">
-        <span>🎯</span><span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#B8862B;">Задачи СВ</span>
+        <span>🎯</span><span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#B8862B;">Удержание базы</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
         <div style="text-align:right;">
@@ -1052,9 +1052,9 @@ function renderStt(data) {
     const isBest = rank === 1;
     const color = r.avg_score >= 75 ? 'var(--green)' : r.avg_score >= 50 ? 'var(--yellow)' : 'var(--red)';
     const chips = catChipsBlock(r.categories, { onGreen: isBest });   // 04.10.2026
-    // 04.09.2026: "Задачи СВ" — отдельный чип, тем же принципом, что и
+    // 04.09.2026: "Удержание базы" — отдельный чип, тем же принципом, что и
     // категории, если есть данные за этот период (только прошлый месяц).
-    // 15.10.2026: «Задачи СВ» — теперь плитка в частях балла (scoreParts)
+    // 15.10.2026: «Удержание базы» — теперь плитка в частях балла (scoreParts)
     const parts = scoreParts({ sys: r.sys, clean: r.net, stt: r.stt_pct, cats: r.cats_pct, tasks: r.focus_pct, top5In: false, load: r.load_score, loadRaw: r.load_pct, avg: r.avg_score });
     let deltaHtml = '';
     if (r.delta !== null && r.delta !== undefined) {
