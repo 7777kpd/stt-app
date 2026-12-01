@@ -453,7 +453,7 @@ function refreshAll() {
 }
 
 const screenMeta = {
-  route:    { title: 'Улучшить систему', pill: () => formatDate() },
+  route:    { title: 'Вернуть клиентов в систему', pill: () => formatDate() },
   stt:      { title: 'Итоги месяца',               pill: () => _sttMonth || '' },
   att:      { title: 'Анализ ТТ',                  pill: () => _attMonth || '' },
   training: { title: 'ИИ-коуч',                   pill: () => _coachPeriod || '7 дней' },
@@ -1956,7 +1956,7 @@ async function main() {
   if (tabParam) switchTab(tabParam);
 
   // Обновляем заголовок первой вкладки
-  document.getElementById('topTitle').textContent = 'Улучшить систему';
+  document.getElementById('topTitle').textContent = 'Вернуть клиентов в систему';
   const pill = document.getElementById('topPill');
   pill.textContent = formatDate();
   pill.style.display = 'block';
