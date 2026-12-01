@@ -619,8 +619,9 @@ function goldBlock(c){
       ${can ? `<details class="sub2" ${opAttr('gmx_' + id)}><summary>Загрузить справочник из Excel</summary>
         <div class="box" style="margin-top:8px;font-size:13px;color:var(--ink-2)">Файл как у утверждённого списка: лист «Золотая матрица КФ / ОФ / ЗФ / БФ / ЛФ», в первой строке команды, в колонке B регион, под командой первая позиция — золотая, дальше состав, после строки «ПРИОРИТЕТ N СКЮ» — приоритет. Сначала проверка, ничего не записывается. Загрузка меняет только ячейки и части (золото, состав, приоритет), которые есть в файле, остальное не трогается — файл можно догружать частями. Позиции с красной заливкой пропускаются.</div>
         <div class="acts" style="margin-top:8px"><input id="gmx_team_${esc(id)}" style="flex:1;min-width:200px;width:auto" placeholder="Команда (только для файла одной команды, например ІК)">
-          <label class="pri" style="display:inline-block;padding:8px 14px;border-radius:6px;cursor:pointer;background:var(--accent);color:var(--on-accent,#fff)">Выбрать файл .xlsx<input type="file" accept=".xlsx" style="display:none" onchange="goldMxPick(this,'${esc(id)}')"></label></div>
-        <div id="gmx_out_${esc(id)}"></div></details>` : ''}
+          <label class="pri" style="display:inline-block;padding:8px 14px;border-radius:6px;cursor:pointer;background:var(--accent);color:var(--on-accent,#fff)">Выбрать файл .xlsx<input type="file" accept=".xlsx" style="display:none" onchange="goldMxPick(this,'${esc(id)}')"></label>
+          <button onclick="goldMxHist('${esc(id)}')">История загрузок</button></div>
+        <div id="gmx_out_${esc(id)}"></div><div id="gmx_hist_${esc(id)}"></div></details>` : ''}
       ${can ? `<details class="sub2" ${opAttr('gpeek_' + id)}><summary>Проверить представление заказов с товарами</summary>
         <div class="acts" style="margin-top:8px"><input id="gpk_${esc(id)}" style="flex:1;min-width:220px;width:auto" placeholder="проект.датасет.представление" value="${esc(S.gpk || 'optimal-cogency-432307-k1.DWH_Reports.Orders_Assortmant')}"><button onclick="goldPeek('${esc(id)}')">Прочитать 5 строк</button></div>
         <div id="gpk_out_${esc(id)}"></div></details>` : ''}
@@ -774,6 +775,27 @@ async function goldMxCheck(id){
       </tbody></table></div></details>
       <div class="acts"><button class="pri" id="gmx_w_${esc(id)}" onclick="goldMxWrite('${esc(id)}','${esc(r.token)}')">Загрузить в справочник</button><button onclick="$('gmx_out_${esc(id)}').innerHTML=''">Отмена</button></div></div>`;
   } catch(e){ out.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+}
+// 01.12.2026: история загрузок справочника и откат последней
+async function goldMxHist(id){
+  const out = $('gmx_hist_' + id); out.innerHTML = '<div class="note">Загружаю историю…</div>';
+  try {
+    const r = await api('/companies/' + encodeURIComponent(id) + '/gold/matrix/batches');
+    if(!r.batches.length){ out.innerHTML = '<p class="small">Загрузок через админку пока не было.</p>'; return; }
+    out.innerHTML = `<div class="tw" style="margin-top:10px"><table style="min-width:560px"><thead><tr><th>Когда</th><th>Кто</th><th>Файл</th><th>Ячеек / позиций</th><th>Заменено</th><th>Пропущено красных</th><th></th></tr></thead><tbody>
+      ${r.batches.map(b => { const sk = (b.skipped || []).reduce((n, x) => n + x.items.length, 0);
+        return `<tr${b.rolled_back ? ' class="dis"' : ''}><td>${esc(fdt(b.at))}</td><td>${esc(b.who)}</td><td>${esc(b.filename)}</td><td>${b.cells} / ${b.items}</td><td>${b.replaced}</td>
+        <td>${sk ? `<details><summary>${sk}</summary>${b.skipped.map(x => `<div class="small"><b>${esc(x.cell)}</b>: ${x.items.map(esc).join('; ')}</div>`).join('')}</details>` : '—'}</td>
+        <td>${b.rolled_back ? '<span class="small">откатана</span>' : (b.can_rollback && r.can ? `<button class="danger" onclick="goldMxRollback('${esc(id)}',${b.id})">Откатить</button>` : '')}</td></tr>`; }).join('')}
+      </tbody></table></div><p class="small">Откатить можно только последнюю загрузку: её строки удаляются, замененные возвращаются. Пропущенные красные позиции сохраняются в истории.</p>`;
+  } catch(e){ out.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+}
+async function goldMxRollback(id, bid){
+  if(!confirm('Откатить загрузку №' + bid + '? Справочник вернётся к состоянию до неё.')) return;
+  try {
+    const r = await api('/companies/' + encodeURIComponent(id) + '/gold/matrix/rollback', {method:'POST', body:{batch_id:bid}});
+    toast(r.message); delete S.gold[id]; render();
+  } catch(e){ toast(e.message); }
 }
 async function goldMxWrite(id, token){
   const b = $('gmx_w_' + id), out = $('gmx_out_' + id); if(b) b.disabled = true;
