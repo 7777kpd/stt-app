@@ -846,7 +846,8 @@ function tabPos(c){
     ${`<label class="check"><input type="checkbox" ${P.opts.skip_single !== false ? 'checked' : ''} onchange="S.pos['${esc(id)}'].opts.skip_single=this.checked" ${dis}> Пропускать уровни с одним человеком <span class="small" style="margin:0">— руководитель сразу видит первый уровень, где есть с кем сравнить</span></label>`}
     ${e ? `<div class="acts">${ch ? `<button onclick="posAdd('${esc(id)}')">+ Уровень</button>` : ''}<button class="pri" id="pos_b" onclick="posSave('${esc(id)}')">Сохранить</button><button onclick="posRevert('${esc(id)}')">Вернуть как было</button></div>` : ''}
     <p class="small">Рейтинг агента — автоматически: «Команда», «Торговый отдел», «Компания».</p></div>
-    ${posNoId(id, P, e)}`;
+    ${posNoId(id, P, e)}
+    ${posFind(id, e)}`;
 }
 // 23.10.2026: «Люди без Telegram ID» — вписать ID без нового файла Структуры
 function posNoId(id, P, e){
@@ -863,6 +864,39 @@ async function posSetId(id, i){
   if(!/^\d{5,15}$/.test(v)){ toast('Telegram ID — только цифры (5–15 знаков)'); return; }
   try { const r = await api('/companies/' + encodeURIComponent(id) + '/telegram-id', {method:'POST', body:{name: p.name, col: p.col, telegram_id: v}});
     S.pos[id] = {chain: r.chain, levels: (r.levels || []).map(x => ({...x, dash: [...(x.dash || [])]})), opts: r.opts || {skip_single: true}, no_id: r.no_id || []}; toast('ID сохранён: ' + p.name); render(); }
+  catch(e){ toast(e.message); }
+}
+// 01.12.2026: «Сменить Telegram ID» — найти человека по имени и поменять ему ID без нового файла
+function posFind(id, e){
+  if(!e) return '';
+  const F = (S.pf && S.pf[id]) || {q: '', list: null};
+  const rows = F.list === null ? '' : (F.list.length
+    ? `<div class="tw" style="margin-top:10px"><table><tr><th>Кто</th><th>Должность</th><th>Руководитель</th><th>Сейчас ID</th><th>Новый ID</th><th></th></tr>
+      ${F.list.map((p, i) => `<tr><td>${esc(p.name)}</td><td>${esc(p.title)}</td><td>${esc(p.boss || '—')}</td><td>${esc(p.tg || 'нет')}</td>
+        <td><input id="fid_${i}" inputmode="numeric" placeholder="только цифры" style="width:150px"></td>
+        <td><button class="pri" style="padding:5px 12px;font-size:13px" onclick="posChangeId('${esc(id)}',${i})">Сохранить</button></td></tr>`).join('')}</table></div>`
+    : '<p class="small" style="margin-top:8px">Никого не нашли — проверьте написание.</p>');
+  return `<div class="sec"><h3>Сменить Telegram ID человеку</h3>
+    <div class="panel" style="padding:12px 16px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="fq" value="${esc(F.q)}" placeholder="Фамилия или имя" style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter')posFindGo('${esc(id)}')">
+      <button class="pri" onclick="posFindGo('${esc(id)}')">Найти</button></div>
+      ${rows}
+      <p class="small" style="margin-top:8px">Для человека, который зашёл с нового аккаунта Telegram. Новый ID сохраняется сразу и не стирается следующим файлом Структуры; старый ID дашборд больше не открывает. Свой ID человек узнаёт у @userinfobot.</p></div></div>`;
+}
+async function posFindGo(id, keep){
+  const q = keep || ($('fq').value || '').trim();
+  if(q.length < 2){ toast('Введите минимум 2 буквы'); return; }
+  try { const r = await api('/companies/' + encodeURIComponent(id) + '/people-search?q=' + encodeURIComponent(q));
+    S.pf = S.pf || {}; S.pf[id] = {q, list: r.people || []}; render(); }
+  catch(e){ toast(e.message); }
+}
+async function posChangeId(id, i){
+  const p = S.pf[id].list[i], v = ($('fid_' + i).value || '').trim();
+  if(!/^\d{5,15}$/.test(v)){ toast('Telegram ID — только цифры (5–15 знаков)'); return; }
+  if(v === p.tg){ toast('Этот ID уже записан'); return; }
+  try { const r = await api('/companies/' + encodeURIComponent(id) + '/telegram-id', {method:'POST', body:{name: p.name, col: p.col, telegram_id: v}});
+    S.pos[id] = {chain: r.chain, levels: (r.levels || []).map(x => ({...x, dash: [...(x.dash || [])]})), opts: r.opts || {skip_single: true}, no_id: r.no_id || []};
+    toast('ID изменён: ' + p.name); await posFindGo(id, S.pf[id].q); }
   catch(e){ toast(e.message); }
 }
 function posCheck(L){
