@@ -712,15 +712,42 @@ function goldSrcLoad(id){
   api('/companies/' + encodeURIComponent(id) + '/gold-source').then(x => { S.gsrc[id] = x; const e = $('gsrc_' + id); if(e) e.innerHTML = goldSrcHtml(id); })
     .catch(e => { S.gsrc[id] = {error: e.message}; const el = $('gsrc_' + id); if(el) el.innerHTML = goldSrcHtml(id); });
 }
+const G_UA = {'вінниц':'винниц','волин':'волын','дніпропетр':'днепропетр','донец':'донец','житомир':'житомир','закарпат':'закарпат','запоріз':'запорож','запорож':'запорож','івано':'ивано','київ':'киев','кіровоград':'кировоград','луган':'луган','львів':'львов','миколаїв':'николаев','одес':'одесс','полтав':'полтав','рівнен':'ровен','сумськ':'сум','терноп':'терноп','харків':'харьков','херсон':'херсон','хмельн':'хмельн','черкас':'черкас','чернівец':'черновиц','чернігів':'чернигов','крим':'крым'};
+function goldGuess(r, terr){
+  const reg = String(r.region || '').toLowerCase().replace(/ё/g, 'е');
+  const key = Object.keys(G_UA).find(k => reg.includes(k));
+  if(!key) return '';
+  const stem = G_UA[key], city = /м\.|місто|город/.test(reg) || reg.trim() === 'київ';
+  const fl = String(r.filial || '').toLowerCase();
+  let bs = Object.keys(terr).filter(b => b.toLowerCase() === fl);
+  if(!bs.length) bs = Object.keys(terr);
+  const norm = s => String(s).toLowerCase().replace(/ё/g, 'е');
+  const hit = [];
+  bs.forEach(b => (terr[b] || []).forEach(t => { if(norm(t).includes(stem)) hit.push([b, t]); }));
+  let pick = hit;
+  if(pick.length > 1){
+    const w = pick.filter(([b, t]) => city ? /город|місто|м\./.test(norm(t)) : !/город|місто|м\./.test(norm(t)));
+    if(w.length) pick = w;
+  }
+  if(pick.length === 1) return pick[0][0] + '|' + pick[0][1];
+  if(!pick.length && bs.length === 1){
+    const o = (terr[bs[0]] || []).find(t => /друг/.test(norm(t)));
+    if(o) return bs[0] + '|' + o;
+  }
+  return '';
+}
 function goldSrcHtml(id){
   const x = S.gsrc[id];
   if(!x) setTimeout(() => goldSrcLoad(id), 0);
   if(!x || x === 'loading') return '<p class="small">Загружаю…</p>';
   if(x.error) return `<p class="err">${esc(x.error)}</p>`;
   const q = `'${esc(id)}'`;
+  let guessed = 0;
   const regs = (x.regions || []).map((r, i) => {
-    const opts = Object.entries(x.territories || {}).map(([b, ts]) => ts.map(t => `<option value="${esc(b + '|' + t)}" ${r.branch === b && r.territory === t ? 'selected' : ''}>${esc(b + ' · ' + t)}</option>`).join('')).join('');
-    return `<tr><td>${esc(r.filial)}</td><td>${esc(r.region)}</td><td><select data-i="${i}" class="gsrc-sel" style="min-width:220px"><option value="">— не входит —</option>${opts}</select></td></tr>`;
+    let cur = r.branch && r.territory ? r.branch + '|' + r.territory : '', auto = false;
+    if(!cur){ cur = goldGuess(r, x.territories || {}); auto = !!cur; if(auto) guessed++; }
+    const opts = Object.entries(x.territories || {}).map(([b, ts]) => ts.map(t => `<option value="${esc(b + '|' + t)}" ${cur === b + '|' + t ? 'selected' : ''}>${esc(b + ' · ' + t)}</option>`).join('')).join('');
+    return `<tr${auto ? ' style="background:var(--warn-bg,#fff7e0)"' : ''}><td>${esc(r.filial)}</td><td>${esc(r.region)}</td><td><select data-i="${i}" class="gsrc-sel" style="min-width:220px"><option value="">— не входит —</option>${opts}</select>${auto ? ' <span class="small">подставлено</span>' : ''}</td></tr>`;
   }).join('');
   return `<div class="box" style="margin-top:8px;font-size:13px;color:var(--ink-2)">Расчёт идёт каждый рабочий вечер сразу после загрузки заказов (последние 3 дня). Ячейка агента — филиал и территория, где у него больше всего точек с заказами за месяц; регион клиента переводится в территорию справочника по таблице ниже.</div>
     <p class="lbl" style="margin-top:10px">Представление заказов с товарами (BigQuery)</p>
@@ -730,6 +757,7 @@ function goldSrcHtml(id){
     <div id="gsrc_res_${esc(id)}"></div>
     <p class="lbl" style="margin-top:14px">Регион клиента → территория справочника</p>
     ${regs ? `<div class="tw"><table style="min-width:520px"><thead><tr><th>Филиал (данные)</th><th>Регион (данные)</th><th>Территория справочника</th></tr></thead><tbody>${regs}</tbody></table></div>
+      ${guessed ? `<div class="note warn" style="margin-top:8px">Подставлено автоматически: ${guessed}. Они выделены. Проверьте и нажмите «Сохранить регионы» — пока не сохранено, пересчёт их не использует.</div>` : ''}
       <div class="acts"><button onclick="goldSrcSave(${q},'regions')">Сохранить регионы</button></div>` : '<p class="small">Регионы появятся после первого пересчёта.</p>'}`;
 }
 async function goldSrcSave(id, what){
