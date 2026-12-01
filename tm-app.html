@@ -750,7 +750,7 @@ function renderDay(data) {
         const focusSvHtml = focusList.length
           ? `<details class="focus-sv-block">
               <summary class="focus-sv-head">
-                <span>👁 Фокус СВ · ${focusDone}/${focusList.length} сделано</span>
+                <span>👁 Вернуть клиентов · ${focusDone}/${focusList.length} сделано</span>
                 <span class="rc-chevron">▶</span>
               </summary>
               ${focusList.map(fp => {
@@ -774,7 +774,7 @@ function renderDay(data) {
                 </div>`;
               }).join('')}
             </details>`
-          : `<div class="focus-sv-ok">${badge(true)}<span>Фокус СВ · нет проблемных точек</span></div>`;
+          : `<div class="focus-sv-ok">${badge(true)}<span>Вернуть клиентов · нет проблемных точек</span></div>`;
 
         function factorTile(actual, target, label) {
           const diff = actual - target;
