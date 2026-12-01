@@ -616,6 +616,11 @@ function goldBlock(c){
           ${g.history.map(h => `<tr><td>${esc(fdt(h.at))}</td><td>${esc(h.cell)}</td><td>${esc(h.what)}</td><td>${esc(h.who)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small">Изменений пока нет.</p>'}
       </details>
       ${can ? `<details class="sub2" ${S.op['gsrc_' + id] ? 'open' : ''} ontoggle="S.op['gsrc_${esc(id)}']=this.open;if(this.open)goldSrcLoad('${esc(id)}')"><summary>Источник заказов, регионы и пересчёт</summary><div id="gsrc_${esc(id)}">${goldSrcHtml(id)}</div></details>` : ''}
+      ${can ? `<details class="sub2" ${opAttr('gmx_' + id)}><summary>Загрузить справочник из Excel</summary>
+        <div class="box" style="margin-top:8px;font-size:13px;color:var(--ink-2)">Файл как у утверждённого списка: лист «Золотая матрица КФ / ОФ / ЗФ / БФ / ЛФ», в первой строке команды, в колонке B регион, под командой первая позиция — золотая, дальше состав, после строки «ПРИОРИТЕТ N СКЮ» — приоритет. Сначала проверка, ничего не записывается. Загрузка меняет только ячейки и части (золото, состав, приоритет), которые есть в файле, остальное не трогается — файл можно догружать частями. Позиции с красной заливкой пропускаются.</div>
+        <div class="acts" style="margin-top:8px"><input id="gmx_team_${esc(id)}" style="flex:1;min-width:200px;width:auto" placeholder="Команда (только для файла одной команды, например ІК)">
+          <label class="pri" style="display:inline-block;padding:8px 14px;border-radius:6px;cursor:pointer;background:var(--accent);color:var(--on-accent,#fff)">Выбрать файл .xlsx<input type="file" accept=".xlsx" style="display:none" onchange="goldMxPick(this,'${esc(id)}')"></label></div>
+        <div id="gmx_out_${esc(id)}"></div></details>` : ''}
       ${can ? `<details class="sub2" ${opAttr('gpeek_' + id)}><summary>Проверить представление заказов с товарами</summary>
         <div class="acts" style="margin-top:8px"><input id="gpk_${esc(id)}" style="flex:1;min-width:220px;width:auto" placeholder="проект.датасет.представление" value="${esc(S.gpk || 'optimal-cogency-432307-k1.DWH_Reports.Orders_Assortmant')}"><button onclick="goldPeek('${esc(id)}')">Прочитать 5 строк</button></div>
         <div id="gpk_out_${esc(id)}"></div></details>` : ''}
@@ -739,6 +744,44 @@ async function goldRecalc(id, prev){
     S.gsrc[id] = null; S.gold[id] = undefined; goldSrcLoad(id);
   } catch(e){ out.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   if(b) b.disabled = false;
+}
+// 01.12.2026: загрузка справочника золота и приоритета из Excel — проверка, потом запись
+function goldMxPick(input, id){
+  const f = input.files && input.files[0]; if(!f) return;
+  const out = $('gmx_out_' + id);
+  if(!/\.xlsx$/i.test(f.name)){ toast('Нужен файл .xlsx'); return; }
+  if(f.size > 10*1024*1024){ toast('Файл больше 10 МБ'); return; }
+  const r = new FileReader();
+  r.onload = () => { S.gmx = {id, name:f.name, b64:String(r.result).split(',')[1] || ''}; goldMxCheck(id); };
+  r.onerror = () => { out.innerHTML = '<div class="note bad">Файл не прочитался. Выберите его ещё раз.</div>'; };
+  r.readAsDataURL(f);
+  input.value = '';
+}
+async function goldMxCheck(id){
+  const x = S.gmx, out = $('gmx_out_' + id); if(!x || x.id !== id) return;
+  out.innerHTML = '<div class="note">Проверяю файл…</div>';
+  const team = ($('gmx_team_' + id) || {}).value || '';
+  try {
+    const r = await api('/companies/' + encodeURIComponent(id) + '/gold/matrix/check', {method:'POST', body:{filename:x.name, data:x.b64, team}});
+    const t = r.totals, nm = (n, o) => n ? `${n}${o && o !== n ? ` <span class="small">(было ${o})</span>` : ''}` : '—';
+    out.innerHTML = `<div class="panel" style="padding:14px 16px;margin-top:10px">
+      <p class="lbl">Проверка файла</p><p class="val">${esc(x.name)}</p>
+      <p style="margin:8px 0">Ячеек: <b>${t.cells}</b> (новых ${t.new_cells}) · золото ${t.gold} · состав ${t.set} · приоритет ${t.prio}</p>
+      ${r.warnings.length ? `<div class="note warn">${r.warnings.map(esc).join('<br>')}</div>` : ''}
+      <details style="margin-top:8px"><summary class="small" style="cursor:pointer">Ячейки файла</summary>
+      <div class="tw"><table style="min-width:520px"><thead><tr><th>Филиал · регион · команда</th><th>Золото</th><th>Состав</th><th>Приоритет</th></tr></thead><tbody>
+      ${r.cells.map(c => `<tr><td>${esc(c.b)} · ${esc(c.t)} · ${esc(c.c)}${c.new_cell ? ' <span class="small">новая</span>' : ''}</td><td>${nm(c.gold, c.old_gold)}</td><td>${nm(c.set, c.old_set)}</td><td>${nm(c.prio, c.old_prio)}</td></tr>`).join('')}
+      </tbody></table></div></details>
+      <div class="acts"><button class="pri" id="gmx_w_${esc(id)}" onclick="goldMxWrite('${esc(id)}','${esc(r.token)}')">Загрузить в справочник</button><button onclick="$('gmx_out_${esc(id)}').innerHTML=''">Отмена</button></div></div>`;
+  } catch(e){ out.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+}
+async function goldMxWrite(id, token){
+  const b = $('gmx_w_' + id), out = $('gmx_out_' + id); if(b) b.disabled = true;
+  try {
+    const r = await api('/companies/' + encodeURIComponent(id) + '/gold/matrix/write', {method:'POST', body:{token}});
+    out.innerHTML = `<div class="note">✅ ${esc(r.message)}</div>`;
+    S.gmx = null; delete S.gold[id]; toast('Справочник загружен'); render();
+  } catch(e){ out.innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
 }
 async function goldPeek(id){
   const inp = $('gpk_' + id), out = $('gpk_out_' + id);
