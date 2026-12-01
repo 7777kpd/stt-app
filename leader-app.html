@@ -1164,7 +1164,12 @@ function screenMonth() {
   if (!m) return '<div class="loader"><div class="spinner"></div><span>Загрузка итогов месяца...</span></div>';
   setPill(MONTHS[m.month - 1]);
   const nav = monthNav(m);
-  if (!m.closed) return nav + `<div class="empty">Итоги за ${MONTHS[m.month - 1]} ${m.year} ещё не закрыты или пусты.</div>`;
+  // 01.12.2026: текущий месяц — с 1-го по вчера, сравнение с теми же днями прошлого месяца
+  const cur = !!m.current;
+  if (cur && m.empty) return nav + `<div class="empty">Месяц начался сегодня — первые цифры за ${MONTHS[m.month - 1]} появятся завтра.</div>`;
+  if (!m.closed && !cur) return nav + `<div class="empty">Итоги за ${MONTHS[m.month - 1]} ${m.year} ещё не закрыты или пусты.</div>`;
+  const ddmm = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) : '';
+  const pm = MONTHS[(m.month + 10) % 12];
   const now = m.now, prev = m.prev, ch = sortedChildren(now), t = now.total, pt = prev ? prev.total.pct : {};
   const pc = n => prev && prev.children[n] ? prev.children[n].pct : {};
   const rows = (k, fn, right) => ch.map(([n, c]) => barRow(esc(n), c.pct[k], fn, right ? right(n, c) : delta(dif(c.pct[k], pc(n)[k])), goalOf(k))).join('');
@@ -1173,8 +1178,9 @@ function screenMonth() {
   const levels = m.rating_levels || [];
   if (!S.rLevel || !levels.some(l => l.key === S.rLevel)) S.rLevel = levels.length ? levels[0].key : null;
   const rl = (m.ratings || {})[S.rLevel] || [];
-  return nav + (m.skipped && m.skipped.length ? `<div class="cb-skip" style="margin:0 2px 10px">Разрез — ${esc(String(m.child_level_name || '').toLowerCase())}: ${skippedNote(m.skipped).replace(/^<div class="cb-skip">|<\/div>$/g, '')}</div>` : '') + heroBlock(`Среднее за ${MONTHS[m.month - 1]}`, now, prev,
-      `Итоги закрытого месяца. Изменение — к предыдущему месяцу. Нажмите на строку — увидите, из чего сложилась цифра.`, 'mon') +
+  return nav + (m.skipped && m.skipped.length ? `<div class="cb-skip" style="margin:0 2px 10px">Разрез — ${esc(String(m.child_level_name || '').toLowerCase())}: ${skippedNote(m.skipped).replace(/^<div class="cb-skip">|<\/div>$/g, '')}</div>` : '') + heroBlock(cur ? `Среднее за ${MONTHS[m.month - 1]} · по ${ddmm(m.to)}` : `Среднее за ${MONTHS[m.month - 1]}`, now, prev,
+      cur ? `Месяц идёт: с 1-го по ${ddmm(m.to)}. Изменение — к тем же дням ${pm.toLowerCase()} (1–${ddmm(m.prev_to).slice(0, 2)}). Нажмите на строку — увидите, из чего сложилась цифра.`
+          : `Итоги закрытого месяца. Изменение — к предыдущему месяцу. Нажмите на строку — увидите, из чего сложилась цифра.`, 'mon') +
     mCard('stt', 'Клиентская база', `<div class="kb-text" style="margin-top:10px">ПАКБ <b>${num(t.pakb)}</b> · СТТ <b>${num(t.stt_pts)} шт</b> · АКБ <b>${num(t.akb_pts)}</b> · Не АКБ <b>${num(t.neakb_pts)}</b></div>${rows('stt', sysColor)}`,
       'Доля точек СТТ от всей клиентской базы (ПАКБ) за месяц. СТТ — заказ в 75%+ плановых визитов.', t.pct.stt) +
     mCard('sys', 'Система', `<div class="day-tiles-row">
@@ -1188,6 +1194,7 @@ function screenMonth() {
       'Доля заказов с категорией. Считаются только те, за кем категория закреплена. Цель — 90%.', t.pct.cats) : '') +
     mCard('tasks', 'Удержание базы', rows('tasks', catColor), 'Точки с 2+ пропусками подряд, где СВ добился заказа в следующий плановый день. Цель — 90%.', t.pct.tasks) +
     mCard('top5', 'ТОП-5 отстающих', rows('top5', sysColor), `${t.top5_routes} самых отстающих маршрутов (по 5 у каждого ТМ). Чистые заказы ÷ норма (75% плана визитов). Цель — 75%.`, t.pct.top5) +
+    (cur ? `<p class="card-note" style="margin:4px 4px 12px">Рейтинги и «Стабильность маршрутов» — в закрытом месяце, по ходу месяца места меняются каждый день.</p>` :
     stabMonthCard(m) + pbMonthCard(m) +
     `<div class="day-card"><h3>Рейтинг по среднему</h3>
       <div class="rate-tabs">${levels.map(l => `<button class="${S.rLevel === l.key ? 'active' : ''}" onclick="S.rLevel='${l.key}';S.rShow=5;render()">${esc(l.name)}</button>`).join('')}</div>
@@ -1195,12 +1202,26 @@ function screenMonth() {
         <div class="rate-name"><b>${esc(r.name)}</b>${r.parent ? `<div class="rate-sub">${esc(r.parent)}</div>` : ''}</div>
         ${delta(r.delta)}<span class="rate-pct" style="color:${sysColor(r.avg)}">${r.avg}%</span></div>`).join('') : '<div class="empty" style="padding:12px">Нет данных</div>'}
       ${rl.length > S.rShow ? `<button class="show-more-btn" onclick="S.rShow+=5;render()">+5 · показать ещё (${rl.length - S.rShow})</button>` : ''}
-      <p class="card-note">Лучший сверху. Изменение — к прошлому месяцу.<br><b>Нагрузка визитов</b> — плановых визитов на агента к среднему по компании. Входит в балл полной цифрой: меньше среднего — балл ниже, больше — выше.</p></div>`;
+      <p class="card-note">Лучший сверху. Изменение — к прошлому месяцу.<br><b>Нагрузка визитов</b> — плановых визитов на агента к среднему по компании. Входит в балл полной цифрой: меньше среднего — балл ниже, больше — выше.</p></div>`);
+}
+// 01.12.2026: как у СВ и ТМ — «Текущий месяц · Прошлый месяц»; стрелки ‹ › листают архив закрытых месяцев
+function curYM() { const t = new Date(S.sum ? S.sum.today + 'T00:00:00' : Date.now()); return [t.getMonth() + 1, t.getFullYear()]; }
+async function pickMonthTab(cur) {
+  const [cm, cy] = curYM();
+  const [m, y] = cur ? [cm, cy] : (cm === 1 ? [12, cy - 1] : [cm - 1, cy]);
+  S.month = null; render();
+  await loadMonth(m, y); render();
+  if (S.month && S.month.month) loadPbMonth(S.month.month, S.month.year);
 }
 function monthNav(m) {
+  const tabs = `<div class="rate-tabs" style="margin:0 0 10px"><button class="${m.current ? 'active' : ''}" onclick="pickMonthTab(true)">Текущий месяц</button><button class="${m.current ? '' : 'active'}" onclick="pickMonthTab(false)">Прошлый месяц</button></div>`;
+  if (m.current) return tabs;
+  return tabs + monthArrows(m);
+}
+function monthArrows(m) {
   const t = new Date(S.sum ? S.sum.today + 'T00:00:00' : Date.now());
-  const isLast = (m.year * 12 + m.month) >= (t.getFullYear() * 12 + t.getMonth());
-  return `<div class="month-nav"><button onclick="shiftMonth(-1)">‹</button><span>${MONTHS[m.month - 1]} ${m.year}${m.closed ? ' · закрыт' : ''}</span><button onclick="shiftMonth(1)" ${isLast ? 'disabled' : ''}>›</button></div>`;
+  const isLast = (m.year * 12 + m.month) >= (t.getFullYear() * 12 + t.getMonth());       // архив — до прошлого месяца
+  return `<div class="month-nav"><button onclick="shiftMonth(-1)">‹</button><span>${MONTHS[m.month - 1]} ${m.year}${m.closed ? ' · закрыт' : m.current ? ' · идёт' : ''}</span><button onclick="shiftMonth(1)" ${isLast ? 'disabled' : ''}>›</button></div>`;
 }
 async function shiftMonth(step) {
   let { month, year } = S.month;
@@ -1229,7 +1250,7 @@ async function go(s, keepFrom) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.s === s));
   document.getElementById('mainContent').scrollTop = 0;
   render();
-  if (s === 'month' && !S.month) { await loadMonth(); render(); }
+  if (s === 'month' && !S.month) { const [cm, cy] = curYM(); await loadMonth(cm, cy); render(); }   // 01.12.2026: сначала текущий
   if (s === 'month' && S.month && S.month.month) loadPbMonth(S.month.month, S.month.year);
   if (s === 'routes' && !S.routes) { await loadRoutes(); render(); }
 }
