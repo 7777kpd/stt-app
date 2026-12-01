@@ -594,6 +594,9 @@ function goldBlock(c){
         : 'В Структуре пока нет колонок «Филиал» и «Территория» — число агентов появится, когда клиент их добавит.');
     body = `${g.matrix_rows ? '' : '<div class="note warn">Справочник золота и приоритета для компании ещё не заполнен — все ячейки «нет данных».</div>'}
       <p class="small" style="margin-top:10px">${esc(geo)}${can ? '' : ' Включать ячейки может менеджер СТТ.'}</p>
+      ${(g.nogeo || []).length ? `<details style="margin-top:6px"><summary class="small" style="cursor:pointer;color:var(--accent);font-weight:600">Агенты без филиала и региона в Структуре: ${s.no_geo}</summary>
+        <p class="small" style="margin:6px 0">Ячейка по заказам им не определилась. Заполните филиал и регион в Структуре — и они попадут в свои ячейки.</p>
+        <div class="box" style="font-size:13px;max-height:260px;overflow:auto;user-select:all">${(g.nogeo || []).map(r => esc(r.a) + ' — ' + esc(r.c)).join('<br>')}</div></details>` : ''}
       <div class="box" style="margin-top:8px;font-size:13px;color:var(--ink-2)"><b>Выкл</b> — у всех прежний дашборд. <b>Просмотр</b> — агенты на прежнем, руководители видят новый. <b>Агентам</b> — новый видят агенты. Переключатель в строке филиала меняет все его ячейки; нажмите на филиал, чтобы менять ячейки по одной.</div>
       ${can ? `<div class="acts" style="margin-top:10px;align-items:center">
         <input style="flex:1;min-width:200px;width:auto" placeholder="Поиск: филиал, территория или команда" value="${esc(S.gq[id] || '')}" oninput="S.gq[${q}]=this.value;goldDraw(${q})">
@@ -657,7 +660,7 @@ function goldRows(id){
     if(!vis.length) return;
     const open = op[b] || !!q, qa = `'${esc(id)}'`, qb = esc(JSON.stringify(b));
     const same = ok.length && ok.every(c => c.mode === ok[0].mode) ? ok[0].mode : '';
-    h += `<tr class="br" onclick="if(!event.target.closest('.gm')){S.gopen[${qa}][${qb}]=!S.gopen[${qa}][${qb}];goldDraw(${qa})}"><td colspan="5">${open ? '▾' : '▸'} ${esc(b)} <span class="small" style="font-weight:400">агентам ${ag} · просмотр ${pv} из ${ok.length}</span></td>
+    h += `<tr class="br" onclick="if(!event.target.closest('.gm')){S.gopen[${qa}][${qb}]=!S.gopen[${qa}][${qb}];goldDraw(${qa})}"><td colspan="5">${open ? '▾' : '▸'} ${esc(b)} <span class="small" style="font-weight:400">агентов ${all.reduce((n, c) => n + (c.agents || 0), 0)} · агентам ${ag} · просмотр ${pv} из ${ok.length}</span></td>
       <td>${ok.length ? goldSeg(id, ok.map(c => c.key), same, can) : ''}</td></tr>`;
     if(!open) return;
     vis.forEach(c => {
