@@ -9,7 +9,7 @@
    применяется сразу, без мигания. */
 (function () {
   'use strict';
-  var VER = '5';                                   // поднять при изменении словарей
+  var VER = '6';                                   // поднять при изменении словарей
   var LANGS = [['ru', 'RU', 'Русский'], ['uk', 'UA', 'Українська'], ['uz', 'UZ', 'Oʻzbekcha']];
   var DEV = new URLSearchParams(location.search).get('dev') === '1';
   var API = DEV ? 'https://develop-production-0a2d.up.railway.app' : 'https://upload.stt-navigator.com';     // 20.10.2026: как в дашбордах (обход блокировки railway.app в РФ)
