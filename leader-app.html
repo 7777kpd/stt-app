@@ -4,6 +4,38 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="i18n.js?v=3"></script>
+<script>
+// 02.12.2026: защита дашборда — подпись Telegram (initData) идёт с каждым запросом данных; сервер проверяет,
+// что дашборд открыл его владелец (или его руководитель / админ СТТ). Подпись есть только у Mini App
+// (кнопка в боте), у пересланной ссылки её нет. Сохраняется на вкладке — переход «Открыть» её не теряет.
+(function () {
+  var KEY = 'stt_tg_init';
+  function read() {
+    try {
+      var h = new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('tgWebAppData');
+      if (h) { try { sessionStorage.setItem(KEY, h); } catch (e) {} return h; }
+      var s = ''; try { s = sessionStorage.getItem(KEY) || ''; } catch (e) {}
+      return s || (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || '';
+    } catch (e) { return ''; }
+  }
+  var init = read();
+  window.STT_INIT_DATA = init;
+  var f = window.fetch;
+  if (!f) return;
+  window.fetch = function (input, opts) {
+    try {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (init && url.indexOf('/api/') !== -1) {
+        opts = Object.assign({}, opts || {});
+        var h = new Headers(opts.headers || {});
+        h.set('X-Telegram-Init-Data', init);
+        opts.headers = h;
+      }
+    } catch (e) {}
+    return f.call(window, input, opts);
+  };
+})();
+</script>
 <title>СТТ — Руководитель</title>
 <style>
   summary::marker { display: none; content: ''; }
