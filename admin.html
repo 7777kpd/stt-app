@@ -419,6 +419,10 @@ function tabCfg(c){
     <div><p class="lbl">Вечерний отчёт</p><select id="f_e" ${dis(e)} onchange="cfgPreview();timeDirty()">${timeOpts(c.evening_hour, c.evening_minute)}</select></div></div>
     ${e ? `<div class="acts" style="margin-top:8px"><button class="pri" id="f_time_s" disabled onclick="saveTime('${esc(c.company_id)}')">Сохранить время</button><span class="small" id="f_time_ok" style="color:var(--ok)"></span></div>` : ''}
     <div id="br_box">${daysBlock(c, off, e)}</div>
+    <div style="margin-top:14px"><p class="lbl">Праздничные даты — считаются выходными</p>
+      <input id="f_hol" value="${esc(c.holidays || '')}" placeholder="31.12, 01.01" ${dis(e)} oninput="holDirty()" style="max-width:420px">
+      ${e ? `<div class="acts" style="margin-top:8px"><button onclick="holAdd('31.12, 01.01')">+ 31.12 и 01.01</button><button class="pri" id="f_hol_s" disabled onclick="saveHol('${esc(c.company_id)}')">Сохранить даты</button><span class="small" id="f_hol_ok"></span></div>` : ''}
+      <p class="small">Через запятую: «31.12, 01.01» — каждый год, «08.03.2027» — один раз. В эти дни бот не шлёт отчёты и не грузит заказы, а день не входит в план и СТТ (рабочие дни месяца тоже считаются без него). Заказы, которые пришли в такой день, идут как «вне маршрута».</p></div>
     ${planDayBlock(c, e)}
     <div class="note" id="f_prev"></div></div>
   <div class="sec"><h3>Люди и уведомления</h3>
@@ -1212,6 +1216,27 @@ async function saveTime(id){
     $('f_time_ok').textContent = `✓ Сохранено: утро ${tlab(m)}, вечер ${tlab(e)}. Бот подхватит расписание в течение 10 минут.`;
     toast('Время сохранено'); }
   catch(err){ $('f_time_ok').style.color = 'var(--bad)'; $('f_time_ok').textContent = err.message; b.disabled = false; }
+}
+// 02.12.2026: праздничные даты — своя кнопка, не зависит от выходных по дням недели
+function holDirty(){
+  const c = co(S.sel), b = $('f_hol_s'); if(!c || !b) return;
+  const norm = v => String(v || '').split(/[,;\s]+/).filter(Boolean).join(',');
+  b.disabled = norm($('f_hol').value) === norm(c.holidays); $('f_hol_ok').textContent = b.disabled ? '' : 'Изменено — нажмите «Сохранить даты».';
+  $('f_hol_ok').style.color = 'var(--ink-2)';
+}
+function holAdd(txt){
+  const el = $('f_hol'), have = String(el.value || '').split(/[,;\s]+/).filter(Boolean);
+  txt.split(',').map(x => x.trim()).forEach(x => { if(!have.includes(x)) have.push(x); });
+  el.value = have.join(', '); holDirty();
+}
+async function saveHol(id){
+  const c = co(id), b = $('f_hol_s'); b.disabled = true;
+  try { const r = await api('/companies/' + encodeURIComponent(id), {method:'PATCH', body:{holidays: $('f_hol').value.trim()}});
+    Object.assign(c, r.company); delete S.health[id]; $('f_hol').value = c.holidays || '';
+    $('f_hol_ok').style.color = 'var(--ok)';
+    $('f_hol_ok').textContent = '✓ Сохранено' + (c.holidays ? ': ' + c.holidays : ' (дат нет)') + '. Бот и дашборды подхватят в течение 10 минут.';
+    toast('Праздничные даты сохранены'); }
+  catch(err){ $('f_hol_ok').style.color = 'var(--bad)'; $('f_hol_ok').textContent = err.message; b.disabled = false; }
 }
 function cfgPreview(){
   const el = $('f_prev'); if(!el) return;
