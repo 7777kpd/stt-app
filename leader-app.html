@@ -312,6 +312,47 @@
   .cb-skip { font-size: 11px; color: var(--ink-soft); font-weight: 600; margin: -4px 2px 8px; line-height: 1.45; }
   .cb-skip span { font-weight: 500; }
   .cb-how ul { margin: 0; padding: 0 14px 12px 30px; font-size: 12px; color: #4A463E; line-height: 1.5; } .cb-how li { margin-top: 4px; }
+  /* 02.12.2026: новая «Сводка» и «🏅 Ассортимент» (зоны с золотым заказом) */
+  .ns-co { background: var(--card); border: 2px solid #2B2B2B; border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+  .ns-h { font-size: 12px; font-weight: 800; letter-spacing: .06em; color: var(--ink-soft); text-transform: uppercase; }
+  .ns-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .ns-big { font-size: 38px; font-weight: 800; line-height: 1; }
+  .ns-d { font-size: 17px; font-weight: 800; }
+  .ns-sp { width: 120px; height: 34px; margin-left: auto; }
+  .ns-s { font-size: 11.5px; color: var(--ink-soft); }
+  .ns-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+  .ns-t { background: var(--bg); border-radius: 10px; padding: 7px 4px; text-align: center; position: relative; }
+  .ns-t b { display: block; font-size: 17px; font-weight: 800; }
+  .ns-t small { font-size: 10.5px; color: var(--ink-soft); font-weight: 600; }
+  .ns-t i { position: absolute; top: -6px; right: -3px; background: #B0473C; color: #fff; font-size: 9.5px; font-weight: 800; font-style: normal; border-radius: 6px; padding: 0 4px; line-height: 14px; }
+  .ns-k { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .ns-k small { display: block; font-size: 11px; font-weight: 600; }
+  .ns-kv { width: 30px; text-align: right; font-size: 16px; }
+  .ns-ks { width: 70px; height: 24px; }
+  .ns-kd { width: 38px; text-align: right; font-size: 13px; }
+  .ns-r { display: grid; grid-template-columns: 1fr 70px 40px 28px; align-items: center; gap: 6px; font-size: 13px; padding: 4px 0; }
+  .ns-r i { height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .ns-r u { display: block; height: 100%; background: var(--red); border-radius: 4px; }
+  .ns-r b { text-align: right; }
+  .ns-r em { font-size: 11px; font-style: normal; font-weight: 700; text-align: right; }
+  .ns-kr { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .ns-kr span { color: var(--ink-soft); text-align: right; }
+  .ns-kr span b { color: var(--ink); }
+  .as-tabs { display: flex; gap: 6px; background: var(--line); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+  .as-tabs button { flex: 1; border: 0; background: none; padding: 8px; border-radius: 9px; font-weight: 700; font-size: 13px; color: var(--ink-soft); font-family: inherit; }
+  .as-tabs button.on { background: var(--card); color: var(--ink); }
+  .as-tabs button.off { opacity: .5; }
+  .as-hd { display: flex; justify-content: flex-end; font-size: 10.5px; color: var(--ink-soft); font-weight: 700; padding-right: 14px; }
+  .as-hd span:first-child { width: 54px; text-align: right; } .as-hd span:last-child { width: 62px; text-align: right; }
+  .as-row { display: flex; align-items: center; font-size: 13.5px; padding: 7px 8px; margin: 0 -8px; border-top: 1px solid var(--line); cursor: pointer; }
+  .as-row > span { flex: 1; min-width: 0; } .as-row small { display: block; font-size: 11px; color: var(--ink-soft); }
+  .as-row.on { background: #F6EDD3; border-radius: 10px; }
+  .as-row i { width: 14px; text-align: right; color: var(--ink-soft); font-style: normal; }
+  .as-sel { font-size: 12px; font-weight: 800; letter-spacing: .06em; color: var(--ink-soft); margin: 4px 2px 8px; text-transform: uppercase; }
+  .as-tile { background: var(--bg); border-radius: 12px; padding: 10px; margin-top: 8px; }
+  .as-tile b { font-size: 24px; color: #8B8578; } .as-tile span { display: block; font-size: 11.5px; color: var(--ink-soft); }
+  .as-sub { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--ink-soft); margin: 12px 0 2px; text-transform: uppercase; }
+  .as-li { display: flex; justify-content: space-between; font-size: 13.5px; padding: 5px 0; border-bottom: 1px solid var(--line); }
 </style>
 </head>
 <body>
@@ -632,7 +673,7 @@ function alertsCard() {
   const rows = sortedChildren(b.now).map(([n, c]) => {
     const p = b.prev.children[n];
     if (!p) return null;
-    const have = FALL.filter(([k]) => c.pct[k] != null && (k !== 'top5' || c.pct.top5_in_avg !== false));
+    const have = (S.goldOn ? FALL.filter(([k]) => k !== 'cats' && k !== 'top5') : FALL).filter(([k]) => c.pct[k] != null && (k !== 'top5' || c.pct.top5_in_avg !== false));
     const v = (g, k) => k === 'load' ? (g.pct.load_full ?? g.pct.load) : g.pct[k];
     const f = have.filter(([k]) => p.pct[k] != null)
       .map(([k, l]) => [l, v(c, k), dif(v(c, k), v(p, k))]).filter(x => x[2] != null && x[2] <= -FALL_MIN)
@@ -896,12 +937,187 @@ function cardsSummary(label, b) {
   return h;
 }
 function screenSummary() {
+  if (S.goldOn) return screenSummaryGold();   // 02.12.2026: зоны с золотым заказом
   const d = S.sum, b = basis();
   if (!b) return '<div class="empty">Недельные итоги ещё не посчитаны. Они появятся после первой полной недели.</div>';
   setPill(b.pill);
   let html = '';   // 16.10.2026: «Как читать цифры» убрали — период и сравнение написаны в самом блоке
   html += cardsSummary(d.role === 'director' ? 'Среднее по компании' : 'Среднее по вашей зоне', b);
   return html + goldPrevCard() + pbCard() + routesBlock(S.sum.plan_changes) + alertsCard() + launchCard();   // 16.11.2026: «Работа без проблем»
+}
+
+// ============================================================
+// 02.12.2026: где в зоне руководителя включён золотой заказ (админка: «Агентам» или «Просмотр»),
+// у всех руководителей — новая «Сводка» и вкладка «🏅 Ассортимент» вместо «Динамики».
+// Нет золота — прежние экраны. Флаг — ответ /api/gold/{id}/summary?p=cur (show).
+// ============================================================
+const GD = '#C99A2E', GR = '#8B8578';
+const p1 = v => v == null ? '—' : (Math.abs(v) < 10 && v % 1 ? String(Math.round(v * 10) / 10).replace('.', ',') : Math.round(v)) + '%';
+const sgn1 = d => d == null ? '' : (d > 0 ? '+' : d < 0 ? '−' : '±') + String(Math.abs(Math.round(d * 10) / 10)).replace('.', ',');
+const dCol = d => d == null || Math.abs(d) < 1 ? 'var(--ink-soft)' : d > 0 ? 'var(--green)' : 'var(--red-dark)';
+function spark(vals, w, h, col, dash) {
+  const v = vals.filter(x => x != null);
+  if (v.length < 2) return '';
+  const lo = Math.min(...v) - 2, hi = Math.max(...v) + 2, n = vals.length;
+  const pts = vals.map((x, i) => x == null ? null : `${(i * (w - 4) / (n - 1) + 2).toFixed(1)},${(h - 2 - (x - lo) / (hi - lo) * (h - 4)).toFixed(1)}`).filter(Boolean);
+  return `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${dash ? 'stroke-dasharray="4 3"' : ''} points="${pts.join(' ')}"/>`;
+}
+const GOLD_TILES = [['sys', 'Системная'], ['clean', 'Чистая'], ['stt', 'СТТ точек'], ['tasks', 'Удержание']];
+const FALL_TILE = 3;   // плитка с меткой «−N», если упала на столько и больше
+function nsTile(name, v, d, col) {
+  const bad = d != null && d <= -FALL_TILE;
+  return `<div class="ns-t"><b style="color:${col}">${p1(v)}</b><small>${name}</small>${bad ? `<i>${sgn1(d)}</i>` : ''}</div>`;
+}
+function nsTop(label, b) {
+  const t = b.now.total, pc = t.pct, pp = (b.prev && b.prev.total.pct) || {}, d = dif(pc.avg, pp.avg);
+  const line = series().map(x => x.g.total.pct.avg);
+  const G = (S.gsum && S.gsum.total) || {};
+  const gold = G.o ? G.g / G.o * 100 : G.gold;
+  const tiles = GOLD_TILES.map(([k, n]) => nsTile(n, pc[k], dif(pc[k], pp[k]), colorOf(k)(pc[k]))).join('')
+    + nsTile('Золото', gold, G.d_gold, GD) + nsTile('Приоритет', G.prio, G.d_prio, GR);
+  // что тянет вниз: части балла, которые упали сильнее всего, и где больше всего упало
+  const fall = GOLD_TILES.map(([k, n]) => [k === 'stt' ? n : n.toLowerCase(), dif(pc[k], pp[k])]).filter(x => x[1] != null && x[1] <= -2).sort((a, c) => a[1] - c[1]).slice(0, 2);
+  let who = '';
+  if (fall.length && b.prev) {
+    const w = sortedChildren(b.now).map(([n, c]) => [n, dif(c.pct.avg, ((b.prev.children[n] || {}).pct || {}).avg)]).filter(x => x[1] != null).sort((a, c) => a[1] - c[1])[0];
+    if (w && w[1] < 0) who = ` — в основном ${esc(w[0])}`;
+  }
+  return `<div class="ns-co"><div class="ns-h">${esc(label)} · ${esc(b.span)}</div>
+    <div class="ns-row"><span class="ns-big" style="color:${sysColor(pc.avg)}">${pc.avg == null ? '—' : f1(pc.avg)}</span>
+      ${d != null ? `<span class="ns-d" style="color:${dCol(d)}">${sgn1(d)}</span>` : ''}
+      <svg viewBox="0 0 120 34" class="ns-sp">${spark(line, 120, 34, dCol(d) === 'var(--ink-soft)' ? GR : d > 0 ? '#3FAE6A' : '#DC5B4E')}</svg></div>
+    ${b.n ? `<div class="ns-s">к ${b.n === 1 ? 'прошлой неделе' : b.n + ' прошлым неделям'}</div>` : ''}
+    <div class="ns-tiles">${tiles}</div>
+    ${fall.length ? `<div class="ns-s" style="margin-top:8px">Тянут вниз: <b style="color:var(--ink)">${fall.map(x => x[0]).join(' и ')}</b>${who}.</div>` : ''}</div>`;
+}
+function nsKids(b) {
+  const ser = series();
+  const rows = sortedChildren(b.now).map(([n, c]) => {
+    const pv = b.prev && b.prev.children[n], d = dif(c.pct.avg, pv && pv.pct.avg);
+    return { n, v: c.pct.avg, d, line: ser.map(x => ((x.g.children[n] || {}).pct || {}).avg) };
+  }).sort((a, c) => (c.d ?? -99) - (a.d ?? -99));
+  if (!rows.length) return '';
+  const word = d => d == null ? '' : d >= 2 ? 'растёт' : d <= -2 ? 'падает' : 'на месте';
+  return `<div class="day-card"><h3 style="margin:0 0 6px">Балл · ${esc((S.sum.child_level_name || '').toLowerCase())} · кто растёт, кто падает</h3>
+    ${rows.map(r => `<div class="ns-k"><div style="min-width:0;flex:1"><b>${esc(r.n)}</b><small style="color:${dCol(r.d)}">${word(r.d)}</small></div>
+      <b class="ns-kv" style="color:${sysColor(r.v)}">${r.v == null ? '—' : Math.round(r.v)}</b>
+      <svg viewBox="0 0 70 24" class="ns-ks">${spark(r.line, 70, 24, dCol(r.d) === 'var(--ink-soft)' ? GR : r.d > 0 ? '#3FAE6A' : '#DC5B4E')}</svg>
+      <b class="ns-kd" style="color:${dCol(r.d)}">${sgn1(r.d)}</b></div>`).join('')}
+    <div class="ns-s" style="margin-top:6px">Цифра — балл сейчас, линия — недели.</div></div>`;
+}
+function nsAll(label, b) {
+  const nowG = b.now, prevCh = b.prev ? b.prev.children : {}, ch = sortedChildren(nowG);
+  const t = nowG.total;
+  const inner = cbCard(label, t.agents ? `${num(t.agents)} ${plAg(t.agents)} · ${b.span}` : b.span, t, b.prev ? b.prev.total : null, 'sum:all', null, b)
+    + skippedNote(S.sum.skipped)
+    + ch.map(([n, c], i) => cbCard(n, c.agents ? `${c.agents} агентов` : '', c, prevCh[n], 'sum:' + n, i + 1, b)).join('');
+  return `<details class="day-card collapsible-card" ${S.open.nsall ? 'open' : ''} ontoggle="S.open.nsall=this.open">
+    <summary><h3>Все показатели · ${esc((S.sum.child_level_name || '').toLowerCase())}</h3></summary>${inner}</details>`;
+}
+function nsWhy() {
+  const P = S.pb, N = P && P.nr;
+  if (!P || P.error) return '';
+  const lbl = P.day && P.day === pbYest() ? 'вчера' : (P.day ? ddmm(P.day) : 'вчера');
+  if (!N || !N.n) return `<details class="day-card collapsible-card" ${S.open.nswhy ? 'open' : ''} ontoggle="S.open.nswhy=this.open">
+    <summary><h3>Почему не взяли заказ · ${lbl}</h3></summary><div class="period">Отметок причин за ${lbl} нет.</div></details>`;
+  const max = N.reasons.length ? N.reasons[0][2] || 1 : 1;
+  return `<details class="day-card collapsible-card" ${S.open.nswhy !== false ? 'open' : ''} ontoggle="S.open.nswhy=this.open">
+    <summary><h3>Почему не взяли заказ · ${lbl}</h3><span class="sum-right"><span class="sum-val">${num(N.n)}</span></span></summary>
+    ${N.reasons.map(([r, n, p, d]) => `<div class="ns-r"><span>${esc(r)}</span><i><u style="width:${Math.round(p / max * 100)}%"></u></i><b>${p}%</b>${d ? `<em style="color:${d > 0 ? 'var(--red-dark)' : 'var(--green)'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</em>` : '<em></em>'}</div>`).join('')}
+    ${N.children && N.children.length ? `<div class="pb-mini">${esc(P.child_level_name || '')} · две главные причины</div>${N.children.map(k => `<div class="ns-kr"><b>${esc(k.n)}</b><span>${k.r.map(([r, p]) => `${esc(r)} <b>${p}%</b>`).join(' · ')}</span></div>`).join('')}` : ''}
+    <div class="ns-s" style="margin-top:6px">Доля от отметок «нет заказа» за ${lbl}${N.n_prev ? ' · ± к дню до этого' : ''}.</div></details>`;
+}
+function nsImportant() {
+  const h = alertsCard();
+  if (!h) return '';
+  const n1 = (h.match(/alert-line" style="display:block" onclick/g) || []).length, n2 = (h.match(/alert-line" style="display:block">/g) || []).length;
+  return h.replace(/<summary><h3 style="margin:0">Требует решения · \d+<\/h3><\/summary>/,
+    `<summary><h3 style="margin:0">Что важно${n1 ? ` · <span style="color:var(--red-dark)">${n1} внимания</span>` : ''}${n2 ? ` · ${n2} сдвига` : ''}</h3></summary>`);
+}
+function screenSummaryGold() {
+  const d = S.sum, b = basis();
+  if (!b) return '<div class="empty">Недельные итоги ещё не посчитаны. Они появятся после первой полной недели.</div>';
+  setPill(b.pill);
+  const label = d.role === 'director' ? 'Компания' : 'Ваша зона';
+  return nsTop(label, b) + nsKids(b) + nsImportant() + nsWhy() + launchCard();   // «Все показатели» убрали 02.12.2026
+}
+
+// ---------- 🏅 Ассортимент ----------
+async function loadAssort(row) {
+  S.asLoading = true; render();
+  try {
+    const q = new URLSearchParams();
+    if (row) q.set('row', row);
+    if (S.asPrev) { const t = new Date(S.sum.today + 'T00:00:00'); t.setDate(0); q.set('y', t.getFullYear()); q.set('m', t.getMonth() + 1); }
+    const r = await fetch(`${API}/api/gold/${S.id}/assort${q.toString() ? '?' + q : ''}`);
+    S.assort = r.ok ? await r.json() : { error: true };
+  } catch (e) { S.assort = { error: true }; }
+  S.asLoading = false; render();
+}
+function asPick(i) { const r = (S.assort.rows || [])[i]; if (r) loadAssort(r.k); }
+function asTab(t) { S.asTab = t; render(); }
+// 02.12.2026: текущий месяц (по вчера) или прошлый месяц целиком
+function asMonth(prev) { if (!!S.asPrev === prev) return; S.asPrev = prev; S.assort = null; loadAssort(); }
+function asLines(W) {
+  if (!W || W.filter(w => w.gold != null).length < 2) return '';
+  const all = W.flatMap(w => [w.gold, w.prio]).filter(v => v != null), lo = Math.max(0, Math.min(...all) - 5), hi = Math.min(100, Math.max(...all) + 5);
+  const y = v => (56 - (v - lo) / ((hi - lo) || 1) * 52).toFixed(1), x = i => (i * 296 / (W.length - 1) + 2).toFixed(1);
+  const pl = (k, c, dash) => `<polyline fill="none" stroke="${c}" stroke-width="${dash ? 2 : 3}" stroke-linecap="round" ${dash ? 'stroke-dasharray="5 4"' : ''} points="${W.map((w, i) => w[k] == null ? '' : x(i) + ',' + y(w[k])).filter(Boolean).join(' ')}"/>`;
+  return `<svg viewBox="0 0 300 60" style="width:100%;height:60px;margin-top:10px">${pl('prio', GR, true)}${pl('gold', GD)}</svg>
+    <div class="ns-s"><span style="color:${GD}">━</span> золото · <span style="color:${GR}">┅</span> приоритет · по неделям</div>`;
+}
+function asRows(list, sel, pick) {
+  return `<div class="as-hd"><span>золото</span><span>приоритет</span></div>` + list.map((r, i) => `<div class="as-row${r.k && r.k === sel ? ' on' : ''}" ${pick ? `onclick="asPick(${i})"` : ''}>
+    <span><b>${esc(r.n)}</b><small>${num(r.agents)} ${plAg(r.agents)}</small></span>
+    <b style="width:54px;text-align:right;color:${GD}">${p1(r.gold)}</b><b style="width:62px;text-align:right;color:${GR}">${p1(r.prio)}</b>${pick ? '<i>›</i>' : ''}</div>`).join('');
+}
+function asList(title, list, col) {
+  if (!list || !list.length) return '';
+  return `<div class="as-sub">${title}</div>` + list.map(([n, v]) => `<div class="as-li"><span>${esc(n)}</span><b style="color:${col}">${p1(v)}</b></div>`).join('');
+}
+function asReasons(rs, by, byName) {
+  if (!rs || !rs.length) return `<div class="day-card"><h3 style="margin:0">Почему нет заказа</h3><div class="period">Отметок причин за период нет.</div></div>`;
+  const max = rs[0][1] || 1;
+  return `<div class="day-card"><h3 style="margin:0 0 6px">Почему нет заказа · причины</h3>
+    ${rs.map(([r, p]) => `<div class="ns-r"><span>${esc(r)}</span><i><u style="width:${Math.round(p / max * 100)}%"></u></i><b>${p1(p)}</b><em></em></div>`).join('')}
+    ${by && by.length ? `<div class="as-sub">${byName} · топ-2 причины</div>${by.map(k => `<div class="ns-kr"><b>${esc(k.n)}</b><span>${k.r.map(([r, p]) => `${esc(r)} <b>${p1(p)}</b>`).join(' · ')}</span></div>`).join('')}` : ''}
+    <div class="ns-s" style="margin-top:6px">По визитам без заказа, отметки агентов</div></div>`;
+}
+function screenAssort() {
+  const A = S.assort;
+  if (!A || S.asLoading && !A) return '<div class="loader"><div class="spinner"></div><span>Загрузка ассортимента...</span></div>';
+  if (A.error) return '<div class="empty">⚠️ Не удалось загрузить ассортимент. Попробуйте позже.</div>';
+  if (!A.show) return '<div class="empty">Золотой заказ в вашей зоне не включён.</div>';
+  setPill(MONTHS[(A.m || 1) - 1]);
+  const mt = `<div class="as-tabs"><button class="${S.asPrev ? '' : 'on'}" onclick="asMonth(false)">Текущий месяц</button><button class="${S.asPrev ? 'on' : ''}" onclick="asMonth(true)">Прошлый месяц</button></div>`;
+  if (A.empty || !A.top) return mt + '<div class="empty">За период ещё нет заказов с золотым заказом.</div>';
+  const T = A.top, isB = A.group_by === 'branch';
+  const tab = S.asTab || 'g';
+  let h = mt + `<div class="ns-co"><div class="ns-h">Ассортимент ${S.sum.role === 'director' ? 'компании' : isB ? 'зоны' : 'филиала'} · ${ddmm(A.from)}–${ddmm(A.to)}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">
+      <div><div class="ns-s" style="font-weight:700">Золотой заказ</div><b style="font-size:32px;color:${GD}">${p1(T.gold)}</b> <b style="color:${dCol(T.d_gold)}">${sgn1(T.d_gold)}</b>
+        <div class="ns-s">${num(T.g)} из ${num(T.o)} заказов</div></div>
+      <div><div class="ns-s" style="font-weight:700">Приоритет в точках</div><b style="font-size:32px;color:${GR}">${p1(T.prio)}</b> <b style="color:${dCol(T.d_prio)}">${sgn1(T.d_prio)}</b>
+        <div class="ns-s">${S.asPrev ? 'к месяцу до него' : 'к тем же дням прошлого месяца'}</div></div></div>
+    ${asLines(A.weeks)}</div>`;
+  h += `<div class="as-tabs"><button class="${tab === 'g' ? 'on' : ''}" onclick="asTab('g')">${isB ? 'По филиалам' : 'По командам'}</button>`
+    + (isB ? `<button class="${tab === 'r' ? 'on' : ''}" onclick="asTab('r')">По командам</button>` : `<button class="off">По регионам · скоро</button>`) + `</div>`;
+  if (isB && tab === 'g') {
+    h += `<div class="day-card"><h3 style="margin:0 0 4px">Золото и приоритет по филиалам</h3>${asRows(A.groups || [])}</div>`;
+    h += asReasons(A.reasons, A.reasons_by, 'По филиалам');
+    return h;
+  }
+  const sel = A.sel;
+  h += `<div class="day-card"><h3 style="margin:0 0 4px">Команды по регионам</h3>${asRows(A.rows || [], sel && sel.k, true)}</div>`;
+  if (!sel) return h;
+  h += `<div class="as-sel">▾ ${esc(sel.n)}${S.asLoading ? ' · загрузка…' : ''}</div>`;
+  h += `<div class="day-card"><h3 style="margin:0">🏅 Золото</h3>
+    <div class="as-tile"><b>${p1(sel.nomin)}</b><span>заказов: золото есть, нет мин. матрицы</span></div>
+    ${asList('Чаще с золотом · % заказов', sel.with_gold, GD)}${asList('Редко с золотом · % заказов', sel.rare_gold, 'var(--red-dark)')}</div>`;
+  h += `<div class="day-card"><h3 style="margin:0">Приоритет · % точек</h3>
+    ${asList('Лучше всего', sel.prio_best, 'var(--ink)')}${asList('Хуже всего', sel.prio_worst, 'var(--red-dark)')}</div>`;
+  h += isB ? asReasons(sel.reasons, null) : asReasons(sel.reasons && sel.reasons.length ? sel.reasons : A.reasons, A.reasons_by, 'По командам');
+  return h;
 }
 
 // ---------- Динамика ----------
@@ -1274,7 +1490,7 @@ function backToSum() { S.fromSum = false; go('sum', true); document.getElementBy
 function render() {
   const c = document.getElementById('mainContent'), y = c.scrollTop;
   if (!S.sum) return;
-  c.innerHTML = S.screen === 'sum' ? screenSummary() : S.screen === 'dyn' ? screenDynamics() : S.screen === 'routes' ? screenRoutes() : screenMonth();
+  c.innerHTML = S.screen === 'sum' ? screenSummary() : S.screen === 'dyn' ? screenDynamics() : S.screen === 'routes' ? screenRoutes() : S.screen === 'assort' ? screenAssort() : screenMonth();
   c.scrollTop = y;
 }
 async function go(s, keepFrom) {
@@ -1286,6 +1502,7 @@ async function go(s, keepFrom) {
   if (s === 'month' && !S.month) { const [cm, cy] = curYM(); await loadMonth(cm, cy); render(); }   // 01.12.2026: сначала текущий
   if (s === 'month' && S.month && S.month.month) loadPbMonth(S.month.month, S.month.year);
   if (s === 'routes' && !S.routes) { await loadRoutes(); render(); }
+  if (s === 'assort' && !S.assort && !S.asLoading) loadAssort();
 }
 // 16.10.2026: «Маршруты» — отдельный запрос, только когда открыли вкладку
 async function loadRoutes() {
@@ -1317,8 +1534,16 @@ async function main() {
   const m = document.getElementById('mainContent');
   if (!S.id) { m.innerHTML = '<div class="empty">Откройте дашборд из бота</div>'; return; }
   await loadDataVersion(S.id);   // 16.11.2026: версия данных — брать ли экраны с телефона
+  // 02.12.2026: золото в зоне — новая «Сводка» и «🏅 Ассортимент» (запрос параллельно, экран ждёт оба)
+  const gp = fetch(`${API}/api/gold/${S.id}/summary?p=cur`).then(r => r.ok ? r.json() : null).catch(() => null);
   try {
     S.sum = await getJSON('summary', `${API}/api/leader/${S.id}/summary`);
+    S.gsum = await gp;
+    S.goldOn = !!(S.gsum && S.gsum.show);
+    if (S.goldOn) {
+      const t = document.querySelector('.tab[data-s="dyn"]');
+      if (t) { t.dataset.s = 'assort'; t.setAttribute('onclick', "go('assort')"); t.innerHTML = '<span class="icon">🏅</span>Ассортимент'; }
+    }
   } catch (e) {
     if (e.status === 403) { m.innerHTML = '<div class="empty">Этот экран — для директора, руководителя филиала и руководителя продаж.</div>'; return; }
     m.innerHTML = '<div class="empty">⚠️ Не удалось загрузить данные. Попробуйте позже.</div>'; return;
@@ -1329,7 +1554,7 @@ async function main() {
   document.getElementById('personName').textContent = S.sum.name;
   render();
   loadPb();          // 16.11.2026: «Работа без проблем» — отдельно, экран не ждёт
-  loadGoldPrev();    // 23.11.2026: «Золотой заказ · просмотр»
+  if (!S.goldOn) loadGoldPrev();    // 23.11.2026: «Золотой заказ · просмотр» (в новой «Сводке» его нет)
 }
 if (window.Telegram?.WebApp) { try { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } catch (e) {} }
 main();
