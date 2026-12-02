@@ -233,10 +233,10 @@ async function loadCompanies(){
 }
 
 const co = id => S.companies.find(c => c.company_id === id);
-const VIEWS = () => isOwner() ? [['companies','Компании'],['tasks','Задачи'],['sales','Продажи'],['team','Команда'],['log','Журнал изменений'],['tariff','Тариф']]
+const VIEWS = () => isOwner() ? [['companies','Компании'],['tasks','Задачи'],['sales','Продажи'],['team','Команда'],['guard','Защита'],['log','Журнал изменений'],['tariff','Тариф']]
   : role() === 'manager' ? [['companies','Мои компании'],['tasks','Задачи'],['sales','Мои продажи'],['log','Журнал изменений']]
   : isCl() ? [['companies','Моя компания'],['log','Журнал изменений']]
-  : [['companies','Компании'],['tasks','Задачи'],['log','Журнал изменений']];
+  : [['companies','Компании'],['tasks','Задачи'],['guard','Защита'],['log','Журнал изменений']];   // 02.12.2026: техспециалисту тоже
 const TABS = c => {
   // 20.10.2026: «Подключение» — пошаговая проверка; на этапах «Тест»/«Подключение» — первая вкладка
   if(isCl()) return [['cfg','Настройки'],['pos','Должности'],['data','Данные'],['clog','Журнал']];   // 05.11.2026
@@ -250,6 +250,7 @@ async function go(v){
   S.view = v; S.newOpen = false; S.addOpen = false;
   try {
     if(v === 'team') S.team = await api('/team');
+    if(v === 'guard') S.guard = await api('/guard');
     if(v === 'log') S.log = await api('/log');
     if(v === 'companies') await loadCompanies();
     if(v === 'sales') await loadSales();
@@ -290,6 +291,7 @@ function render(){
     return;
   }
   if(S.view === 'team') m.innerHTML = renderTeam();
+  else if(S.view === 'guard') m.innerHTML = renderGuard();
   else if(S.view === 'log') m.innerHTML = renderLog();
   else if(S.view === 'sales') m.innerHTML = renderSales();
   else if(S.view === 'tasks') m.innerHTML = renderTasks();
@@ -2660,6 +2662,64 @@ async function doOff(tid){
   try { const r = await api('/team/' + encodeURIComponent(tid) + '/deactivate', {method:'POST'}); closeM(); S.team = await api('/team');
     toast('Доступ закрыт' + (r.released_companies.length ? `. Компаний без менеджера: ${r.released_companies.length}` : '')); render(); }
   catch(e){ closeM(); toast(e.message); }
+}
+
+
+/* ---------- Защита дашбордов (02.12.2026) ---------- */
+const G_REASON = {no_init:'Открыл ссылку не из Telegram', bad_signature:'Подпись Telegram не прошла', expired:'Сессия устарела',
+  not_allowed:'Нет прав на этот дашборд', target_unknown:'ID нет в Структуре'};
+const G_MODE = {log:['Наблюдать','Никого не блокирует, только записывает ниже, кого защита не пустила бы.'],
+  on:['Включена','Дашборд открывается только из бота (Telegram) и только тем, у кого есть право.'],
+  off:['Выключена','Как раньше: любой с ссылкой видит дашборд. Только на случай аварии.']};
+function renderGuard(){
+  const g = S.guard; if(!g) return '<h1>Защита</h1><p class="sub">Загрузка…</p>';
+  const dt = x => x ? new Date(x).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+  const tot = g.totals || {}, reasons = Object.keys(tot);
+  const sum = reasons.length ? reasons.map(r => `${G_REASON[r] || r}: <b>${tot[r].today}</b> сегодня, ${tot[r].week} за 7 дней`).join('<br>') : 'Отказов пока нет.';
+  const eff = G_MODE[g.effective][0];
+  const allowKey = (c,t) => (g.allow||[]).some(a => a.company_id === c && a.telegram_id === t);
+  const rows = (g.events||[]).map((e,i) => `<tr><td>${esc(e.opener_name || (e.opener ? 'ID ' + e.opener : '—'))}</td>
+    <td>${esc(e.target_name || 'ID ' + e.target)}</td><td>${esc(e.company_id || '—')}</td><td>${esc(G_REASON[e.reason] || e.reason)}</td>
+    <td class="c">${e.n}</td><td>${dt(e.last_at)}</td>
+    <td style="text-align:right">${e.opener && e.company_id ? (allowKey(e.company_id, e.opener) ? '<span class="tag s-work">пущен</span>' : `<button onclick="guardAllow(${i})">Пустить</button>`) : ''}</td></tr>`).join('');
+  const al = (g.allow||[]).map((a,i) => `<tr><td>${esc(a.name || 'ID ' + a.telegram_id)}</td><td class="mono">${esc(a.telegram_id)}</td><td>${esc(a.company_id)}</td><td>${esc(a.note)}</td>
+    <td style="text-align:right"><button onclick="guardUnallow(${i})">Снять</button></td></tr>`).join('');
+  return `<h1>Защита дашбордов</h1><p class="sub">Кто может открыть дашборд. Сейчас: <b>${esc(eff)}</b>${g.auto_on && g.mode === 'log' ? ` · с ${esc(g.auto_on)} включится сама` : ''}.</p>
+  <div class="panel det" style="max-width:900px">
+    <div class="sec"><h3>Режим</h3>
+      ${Object.keys(G_MODE).map(k => `<label style="display:block;margin:8px 0;cursor:pointer"><input type="radio" name="gmode" value="${k}" ${g.mode===k?'checked':''} onchange="document.getElementById('gauto').disabled = this.value !== 'log'"> <b>${G_MODE[k][0]}</b> — <span class="small">${G_MODE[k][1]}</span></label>`).join('')}
+      <p class="lbl" style="margin-top:10px">Включить сама с даты (только для «Наблюдать»)</p>
+      <input id="gauto" type="date" value="${esc(g.auto_on||'')}" ${g.mode==='log'?'':'disabled'} style="max-width:200px">
+      <p class="small">Удобно, если вы не рядом: поставьте дату — защита включится в этот день сама. Пока дата не наступила, ничего не блокируется.</p>
+      <p class="err" id="gerr"></p><div class="acts"><button class="pri" onclick="guardSave()">Сохранить</button></div></div>
+    <div class="sec"><h3>Что происходит (7 дней)</h3><p class="small">${sum}</p>
+      <p class="small">«Открыл ссылку не из Telegram» — человек зашёл по старой ссылке или из браузера. «Нет прав» — человек в Telegram, но защита не нашла его связи с этим дашбордом.</p></div>
+    <div class="sec"><h3>Кого не пустили (или не пустили бы)</h3>
+      ${rows ? `<div class="tw"><table style="min-width:720px"><thead><tr><th>Кто открывал</th><th>Чей дашборд</th><th>Компания</th><th>Причина</th><th class="c">Раз</th><th>Последний</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small">«Пустить» — человек получит доступ ко всем дашбордам этой компании. Нужно, если его отказали по ошибке (например, руководителя нет в Структуре).</p>` : '<p class="small">Пока записей нет.</p>'}</div>
+    ${al ? `<div class="sec"><h3>Исключения («Пустить»)</h3><div class="tw"><table><thead><tr><th>Кто</th><th>Telegram ID</th><th>Компания</th><th>Заметка</th><th></th></tr></thead><tbody>${al}</tbody></table></div></div>` : ''}
+  </div>`;
+}
+async function guardSave(){
+  const r = document.querySelector('input[name=gmode]:checked'); if(!r){ $('gerr').textContent = 'Выберите режим'; return; }
+  const auto = r.value === 'log' ? $('gauto').value : '';
+  const go = async () => { try { S.guard = await api('/guard', {method:'POST', body:{mode:r.value, auto_on:auto}}); closeM(); toast('Сохранено: ' + G_MODE[S.guard.effective][0]); render(); } catch(e){ closeM(); $('gerr').textContent = e.message; } };
+  if(r.value === 'on' || r.value === 'off'){
+    $('modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeM()"><div class="card" role="dialog" aria-modal="true">
+      <h3>${r.value === 'on' ? 'Включить защиту для всех клиентов?' : 'Выключить защиту?'}</h3>
+      <p class="small">${r.value === 'on' ? 'Старые ссылки и закладки в браузере перестанут открываться, дашборд откроется только кнопкой из бота. Проверьте таблицу «Кого не пустили бы» ниже.' : 'Любой, у кого есть ссылка, снова увидит дашборд.'}</p>
+      <div class="acts"><button onclick="closeM()">Отмена</button><button class="pri" id="gok">Да, сохранить</button></div></div></div>`;
+    $('gok').onclick = go;
+  } else go();
+}
+async function guardAllow(i){
+  const e = S.guard.events[i];
+  try { S.guard = await api('/guard/allow', {method:'POST', body:{company_id:e.company_id, telegram_id:e.opener, note:(e.opener_name || '') + ' → ' + (e.target_name || e.target)}});
+    toast('Пущен: ' + (e.opener_name || e.opener)); render(); } catch(er){ toast(er.message); }
+}
+async function guardUnallow(i){
+  const a = S.guard.allow[i];
+  try { S.guard = await api('/guard/allow/remove', {method:'POST', body:{company_id:a.company_id, telegram_id:a.telegram_id}}); toast('Исключение снято'); render(); } catch(er){ toast(er.message); }
 }
 
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeM(); });
