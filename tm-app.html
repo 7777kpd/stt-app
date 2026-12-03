@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="i18n.js?v=2"></script>
+<script src="weeks.js?v=1"></script>
 <script>
 // 02.12.2026: защита дашборда — подпись Telegram (initData) идёт с каждым запросом данных; сервер проверяет,
 // что дашборд открыл его владелец (или его руководитель / админ СТТ). Подпись есть только у Mini App
@@ -332,7 +333,7 @@
     <div class="tabbar" id="tabbar">
       <button class="tab active" data-screen="route" onclick="switchScreen('route')"><span class="icon">🗺️</span>Маршрут</button>
       <button class="tab" data-screen="day" onclick="switchScreen('day')"><span class="icon">📋</span>Итоги дня</button>
-      <button class="tab" data-screen="month" onclick="switchScreen('month')"><span class="icon">📊</span>Итоги месяца</button>
+      <button class="tab" data-screen="month" onclick="switchScreen('month')"><span class="icon">📊</span>Итоги</button>
     </div>
   </div>
 </div>
@@ -988,7 +989,10 @@ function switchRatingTab(tab) {
   if (data) document.getElementById('mainContent').innerHTML = renderMonth(data);
 }
 
-function renderMonth(data) {
+// 03.12.2026: «Итоги» — Неделя | Месяц (weeks.js)
+STTWeeks.cfg(API, 'tm', () => currentTelegramId);
+function renderMonth(data) { return STTWeeks.wrap(_renderMonth0(data)); }
+function _renderMonth0(data) {
   const rows = currentRatingTab === 'agents' ? (data.rating.agents || [])
     : currentRatingTab === 'svs' ? (data.rating.svs || [])
     : (data.rating.tms || []);
