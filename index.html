@@ -2188,10 +2188,10 @@ async function main() {
   const startScreen = urlParams.get('screen') || 'route';
 
   document.getElementById('app').innerHTML = `
+    <div class="linkbar" style="padding-top:12px;padding-bottom:0"><button class="mat-btn" onclick="openMaterial()">✍️ От автора</button></div>
     <div style="padding:14px 16px 0;display:flex;align-items:center;gap:8px;">
       <div style="width:26px;height:26px;border-radius:8px;background:#8B8578;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0;">А</div>
       <div style="font-size:13px;color:#8B8578;"><span id="agentTeam" style="font-weight:700;color:#2C2A26;"></span>Агент <span id="agentBadgeName" style="font-weight:600;color:#2C2A26;"></span></div>
-      <button class="mat-btn" style="margin-left:auto;padding:5px 12px;font-size:12px;" onclick="openMaterial()">✍️ От автора</button>
           </div>
     <div id="screen-route" class="screen ${startScreen==='route'?'active':''}"></div>
     <div id="screen-day" class="screen ${startScreen==='day'?'active':''}"></div>

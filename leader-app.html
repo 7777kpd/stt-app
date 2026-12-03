@@ -696,15 +696,21 @@ function sortedChildren(group) {
 // сюда не входит: план визитов за неделю почти не меняется — она во вкладке «Маршруты».
 const FALL = [['sys', 'системная'], ['clean', 'чистая'], ['stt', 'СТТ точек'], ['cats', 'категории'], ['tasks', 'удержание базы'], ['top5', 'ТОП-5 отстающих']];   // 16.10.2026: нагрузку не сравниваем по неделям — план визитов статичен
 const FALL_MIN = 2;   // падение меньше 2 п. — шум, не показываем
+function gbasis() {
+  const b0 = basis();
+  if (!b0 || !S.goldOn) return b0;
+  const gg = goldify(b0.now, b0.prev, S.gsum, S.sum.child_level);
+  return { ...b0, now: gg[0], prev: gg[1] };
+}
 function alertsCard() {
-  const b = basis();
+  const b = gbasis();
   if (!b || !b.prev) return '';
   const dn = d => `<em style="color:var(--red);font-style:normal;font-weight:700">▼ ${d}</em>`;
   const zone = '';   // 16.10.2026: нагрузка — во вкладке «Маршруты» (план визитов по неделям не сравниваем)
   const rows = sortedChildren(b.now).map(([n, c]) => {
     const p = b.prev.children[n];
     if (!p) return null;
-    const have = (S.goldOn ? FALL.filter(([k]) => k !== 'cats' && k !== 'top5') : FALL).filter(([k]) => c.pct[k] != null && (k !== 'top5' || c.pct.top5_in_avg !== false));
+    const have = (S.goldOn ? FALL.filter(([k]) => k !== 'cats' && k !== 'top5').concat([['gold', 'золото'], ['prio', 'приоритет']]) : FALL).filter(([k]) => c.pct[k] != null && (k !== 'top5' || c.pct.top5_in_avg !== false));
     const v = (g, k) => k === 'load' ? (g.pct.load_full ?? g.pct.load) : g.pct[k];
     const f = have.filter(([k]) => p.pct[k] != null)
       .map(([k, l]) => [l, v(c, k), dif(v(c, k), v(p, k))]).filter(x => x[2] != null && x[2] <= -FALL_MIN)
@@ -1001,14 +1007,14 @@ function nsTile(name, v, d, col) {
 }
 function nsTop(label, b) {
   const t = b.now.total, pc = t.pct, pp = (b.prev && b.prev.total.pct) || {};
-  const line = series().map(x => x.g.total.pct.avg);
+  const line = series().map(x => gAvgOf(x));
   const G = (S.gsum && S.gsum.total) || {};
   const gold = G.o ? G.g / G.o * 100 : G.gold;
   const avgNow = pc.avg, d = dif(pc.avg, pp.avg);
   const tiles = GOLD_TILES.map(([k, n]) => nsTile(n, pc[k], dif(pc[k], pp[k]), colorOf(k)(pc[k]))).join('')
     + nsTile('Золото', gold, G.d_gold, GD) + nsTile('Приоритет', G.prio, G.d_prio, GR);
   // что тянет вниз: части балла, которые упали сильнее всего, и где больше всего упало
-  const fall = GOLD_TILES.map(([k, n]) => [k === 'stt' ? n : n.toLowerCase(), dif(pc[k], pp[k])]).filter(x => x[1] != null && x[1] <= -2).sort((a, c) => a[1] - c[1]).slice(0, 2);
+  const fall = GOLD_TILES.concat([['gold', 'Золото'], ['prio', 'Приоритет']]).map(([k, n]) => [k === 'stt' ? n : n.toLowerCase(), dif(pc[k], pp[k])]).filter(x => x[1] != null && x[1] <= -2).sort((a, c) => a[1] - c[1]).slice(0, 2);
   let who = '';
   if (fall.length && b.prev) {
     const w = sortedChildren(b.now).map(([n, c]) => [n, dif(c.pct.avg, ((b.prev.children[n] || {}).pct || {}).avg)]).filter(x => x[1] != null).sort((a, c) => a[1] - c[1])[0];
@@ -1026,7 +1032,7 @@ function nsKids(b) {
   const ser = series();
   const rows = sortedChildren(b.now).map(([n, c]) => {
     const pv = b.prev && b.prev.children[n], d = dif(c.pct.avg, pv && pv.pct.avg);
-    return { n, v: c.pct.avg, d, line: ser.map(x => ((x.g.children[n] || {}).pct || {}).avg) };
+    return { n, v: c.pct.avg, d, line: ser.map(x => gAvgOf(x, n)) };
   }).sort((a, c) => (c.d ?? -99) - (a.d ?? -99));
   if (!rows.length) return '';
   const word = d => d == null ? '' : d >= 2 ? 'растёт' : d <= -2 ? 'падает' : 'на месте';
@@ -1156,10 +1162,10 @@ function screenAssort() {
 // ---------- Динамика ----------
 function series() {
   const thu = iso => { const t = new Date(iso + 'T00:00:00'); t.setDate(t.getDate() + 3); return t.getMonth(); };
-  const d = S.sum, pts = d.weeks.map(w => ({ label: ddmm(w.start), g: w, full: true, m: thu(w.start) }));
+  const d = S.sum, pts = d.weeks.map(w => ({ label: ddmm(w.start), start: w.start, g: w, full: true, m: thu(w.start) }));
   if (d.current) {
     const e = new Date(d.current.end + 'T00:00:00');
-    pts.push({ label: d.current.days > 1 ? `пн–${DOW[e.getDay()]}` : 'пн', g: d.current.now, full: false, m: new Date(d.current.start + 'T00:00:00').getMonth() });
+    pts.push({ label: d.current.days > 1 ? `пн–${DOW[e.getDay()]}` : 'пн', start: d.current.start, g: d.current.now, full: false, m: new Date(d.current.start + 'T00:00:00').getMonth() });
   }
   return pts;
 }
@@ -1529,6 +1535,16 @@ function goldAvg(p, g, q) {
   const v = [p.sys, p.clean, p.stt, p.tasks, g, q].filter(x => x != null);
   return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null;
 }
+// Балл недели для тренда: у золотых зон — из шести показателей (золото и приоритет по неделям — gold_api /weeks)
+function gAvgOf(x, name) {
+  const g = name ? x.g.children[name] : x.g.total;
+  if (!g) return null;
+  if (!S.goldOn || !S.gw) return g.pct.avg;
+  const w = S.gw[x.start];
+  if (!w) return null;
+  const gv = goldVals(name ? ((w.lv || {})[S.sum.child_level] || {})[name] : w.total);
+  return gv ? goldAvg(g.pct, gv.gold, gv.prio) : null;
+}
 function goldVals(e) { return e ? { gold: e.o ? e.g / e.o * 100 : e.gold, prio: e.prio, dg: e.d_gold, dp: e.d_prio } : null; }
 function gPart(c, gv, prev) {
   if (!c) return c;
@@ -1554,7 +1570,7 @@ function goldGroups(now, prev, q) {
   return goldify(now, prev, G, S.sum.child_level);
 }
 function trendCard(L, sel) {
-  const vals = L.map(x => x.g.total.pct.avg);
+  const vals = L.map(x => gAvgOf(x));
   const mx = Math.max(...vals.filter(v => v != null), 1);
   return `<div class="day-card"><h3 style="margin:0">Тренд по неделям</h3><div class="tr-bars">${L.map((x, i) => {
     const v = vals[i];
@@ -1649,10 +1665,12 @@ async function main() {
   await loadDataVersion(S.id);   // 16.11.2026: версия данных — брать ли экраны с телефона
   // 02.12.2026: золото в зоне — новая «Сводка» и «🏅 Ассортимент» (запрос параллельно, экран ждёт оба)
   const gp = fetch(`${API}/api/gold/${S.id}/summary?p=cur`).then(r => r.ok ? r.json() : null).catch(() => null);
+  const gwp = fetch(`${API}/api/gold/${S.id}/weeks`).then(r => r.ok ? r.json() : null).catch(() => null);   // тренд по неделям — золото и приоритет
   try {
     S.sum = await getJSON('summary', `${API}/api/leader/${S.id}/summary`);
     S.gsum = await gp;
     S.goldOn = !!(S.gsum && S.gsum.show);
+    S.gw = S.goldOn ? await gwp : null;
     if (S.goldOn) {
       const t = document.querySelector('.tab[data-s="dyn"]');
       if (t) { t.dataset.s = 'assort'; t.setAttribute('onclick', "go('assort')"); t.innerHTML = '<span class="icon">🏅</span>Ассортимент'; }
