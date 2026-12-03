@@ -707,7 +707,7 @@ function renderRoute(data, tmr) {
 
   if (agents.length === 0) {
     html += tmr
-      ? `<div class="empty">${data.next_month ? 'План на следующий месяц ещё не загружен' : (data.planned_total === 0 ? 'Завтра нет плановых визитов — выходной' : 'На завтра проблемных точек нет 🎉')}</div>`
+      ? `<div class="empty">${data.next_month ? 'План на следующий месяц ещё не загружен' : (data.planned_total === 0 ? 'Завтра нет плановых визитов — выходной' : (data.hist ? `Завтра запланировано ${data.planned_total} точек: без пропусков ${data.hist['0']}, с 1 пропуском ${data.hist['1']}, с 2+ ${data.hist['2+']}` : 'На завтра проблемных точек нет 🎉'))}</div>`
       : '<div class="empty">Проблемных точек нет 🎉</div>';
   }
 

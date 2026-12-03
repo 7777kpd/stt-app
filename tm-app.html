@@ -312,6 +312,68 @@
   .mat-btn { border: 0; background: #F6EDD3; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 100px; box-shadow: inset 0 0 0 1.5px #B9AE8F; cursor: pointer; }
   .site-link { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--ink-soft); }
 body.gold-on [data-cats]{display:none!important}
+
+  /* 03.12.2026: «Маршрут» ТМ по СВ — стили как у СВ */
+  #tmRoute .ride-card {
+    display: flex; align-items: center; gap: 12px;
+    background: #FAE7E4; border: 1px solid #F1C9C2;
+    border-radius: 14px; padding: 13px 14px; margin-bottom: 14px;
+  }
+  #tmRoute .ride-icon { font-size: 22px; flex-shrink: 0; }
+  #tmRoute .ride-title { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--red); margin-bottom: 2px; }
+  #tmRoute .ride-name { font-size: 15px; font-weight: 800; color: var(--ink); }
+  #tmRoute .ride-reason { font-size: 12px; color: var(--ink-soft); font-weight: 600; margin-top: 1px; }
+
+  #tmRoute .summary-strip {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 16px;
+  }
+  #tmRoute .ss-num { font-size: 20px; font-weight: 800; line-height: 1; }
+  #tmRoute .ss-text { font-size: 12px; color: var(--ink-soft); font-weight: 600; line-height: 1.3; }
+  #tmRoute .ss-divider { width: 1px; align-self: stretch; background: var(--line); }
+  #tmRoute .ss-explainer { font-size: 12px; color: var(--ink-soft); font-weight: 600; line-height: 1.4; }
+  #tmRoute .ss-explainer-sub { display: block; font-size: 10.5px; font-weight: 500; color: var(--ink-soft); opacity: 0.75; margin-top: 4px; line-height: 1.35; }
+
+  #tmRoute details.agent-group {
+    background: var(--card); border-radius: 16px; margin-bottom: 16px; overflow: hidden;
+    border: 1px solid #E2D9C2; box-shadow: 0 2px 6px rgba(60,50,20,0.05);
+    border-left: 4px solid var(--line);
+  }
+  #tmRoute details.agent-group.severity-high { border-left-color: var(--red); }
+  #tmRoute details.agent-group.severity-mid  { border-left-color: var(--amber); }
+  #tmRoute details.agent-group summary {
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; cursor: pointer; background: #EFE4C9; border-bottom: 1px solid #E2D9C2;
+  }
+  #tmRoute details.agent-group summary::-webkit-details-marker { display: none; }
+  #tmRoute .agent-group .name { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+  #tmRoute .agent-group .meta { display: flex; align-items: center; gap: 8px; }
+  #tmRoute .agent-group .count { font-size: 12px; color: var(--ink-soft); font-weight: 700; background: rgba(255,255,255,0.55); padding: 3px 9px; border-radius: 100px; }
+  #tmRoute .unfilled-badge { font-size: 10.5px; font-weight: 700; color: var(--red); background: #FAE7E4; padding: 3px 8px; border-radius: 100px; }
+  #tmRoute .chevron { font-size: 11px; color: var(--ink-soft); transition: transform 0.15s; }
+  #tmRoute details[open] .chevron { transform: rotate(90deg); }
+
+  #tmRoute .grid-head, #tmRoute .grid-row {
+    display: grid; grid-template-columns: 1fr 44px 44px 48px; align-items: stretch;
+  }
+  #tmRoute .grid-head { background: #F8F3E5; border-bottom: 1.5px solid #E2D9C2; }
+  #tmRoute .grid-head span {
+    font-size: 10px; font-weight: 800; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.03em;
+    text-align: center; padding: 9px 4px; border-left: 1px solid #E2D9C2;
+  }
+  #tmRoute .grid-head span:first-child { text-align: left; padding-left: 16px; border-left: none; }
+  #tmRoute .grid-row { border-bottom: 1px solid #ECE3CD; }
+  #tmRoute .grid-row:last-child { border-bottom: none; }
+  #tmRoute .grid-row:nth-of-type(even) { background: #FBF8EF; }
+  #tmRoute .point-name { font-size: 13px; font-weight: 600; line-height: 1.25; padding: 12px 10px 12px 16px; }
+  #tmRoute .mark { display: flex; justify-content: center; align-items: center; border-left: 1px solid #ECE3CD; padding: 8px 0; }
+  #tmRoute .mark-dot { width: 16px; height: 16px; border-radius: 50%; }
+  #tmRoute .mark-dot.two { background: var(--amber); }
+  #tmRoute .mark-dot.three { background: var(--red); }
+  #tmRoute .offroute-num { display: flex; align-items: center; justify-content: center; border-left: 1px solid #ECE3CD; font-size: 14px; font-weight: 800; color: var(--amber); }
+  #tmRoute .offroute-num.empty { color: var(--ink-soft); opacity: 0.4; }
+
 </style>
 </head>
 <body>
@@ -335,6 +397,7 @@ body.gold-on [data-cats]{display:none!important}
       <button class="tab active" data-screen="route" onclick="switchScreen('route')"><span class="icon">🗺️</span>Маршрут</button>
       <button class="tab" data-screen="day" onclick="switchScreen('day')"><span class="icon">📋</span>Итоги дня</button>
       <button class="tab" data-screen="month" onclick="switchScreen('month')"><span class="icon">📊</span>Итоги</button>
+      <button class="tab" data-screen="plan" onclick="switchScreen('plan')"><span class="icon">🧭</span>План месяца</button>
     </div>
   </div>
 </div>
@@ -684,6 +747,9 @@ function switchScreen(screen) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.screen === screen));
   if (screen === 'route') {
     document.getElementById('topTitle').textContent = 'Маршрут';
+    loadSvRoute();
+  } else if (screen === 'plan') {
+    document.getElementById('topTitle').textContent = 'План месяца';
     loadRoute();
   } else if (screen === 'day') {
     document.getElementById('topTitle').textContent = 'Итоги дня';
@@ -1176,6 +1242,84 @@ function setTmName(name) {
   if (el && name) el.textContent = name;
 }
 
+// 03.12.2026: «Маршрут» ТМ — по СВ: с каким СВ работать, раскрытие СВ → агенты → точки (как у СВ). Сегодня / Завтра.
+let _tmRtTab = 1, _tmRtCache = {}, _tmRtSv = {};
+function _tmSegStyle(on) {
+  return 'flex:1;text-align:center;padding:9px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;' + (on ? 'background:var(--ink);color:#fff;' : 'color:var(--ink-soft);');
+}
+async function loadSvRoute() {
+  const box = document.getElementById('mainContent');
+  box.innerHTML = '<div class="loader"><div class="spinner"></div><span>Загрузка данных...</span></div>';
+  const key = _tmRtTab === 2 ? 'tomorrow' : 'today';
+  try {
+    if (!_tmRtCache[key]) {
+      const r = await fetch(`${API}/api/tm/${currentTelegramId}/svroute${key === 'tomorrow' ? '?d=tomorrow' : ''}`);
+      if (!r.ok) throw new Error(r.status);
+      _tmRtCache[key] = await r.json();
+    }
+    setTmName(_tmRtCache[key].tm_name);
+    box.innerHTML = renderSvRoute(_tmRtCache[key]);
+  } catch (e) {
+    box.innerHTML = '<div class="empty">⚠️ Не удалось загрузить маршрут</div>';
+  }
+}
+function tmRtTab(n) { _tmRtTab = n; loadSvRoute(); }
+function renderSvRoute(data) {
+  const tmr = !!data.is_tomorrow, svs = data.svs || [], sm = data.summary || {}, rw = data.ride_with;
+  let h = `<div id="tmRoute"><div style="display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);">
+    <div onclick="tmRtTab(1)" style="${_tmSegStyle(!tmr)}">Сегодня</div><div onclick="tmRtTab(2)" style="${_tmSegStyle(tmr)}">Завтра</div></div>`;
+  if (rw) {
+    h += `<div class="ride-card"><span class="ride-icon">🚗</span><div>
+      <div class="ride-title">${tmr ? 'С каким СВ работать завтра · ' + (data.date || '').slice(0, 5) : 'С каким СВ работать сегодня'}</div>
+      <div class="ride-name">${vgEsc(rw.sv)}</div><div class="ride-reason">${vgEsc(rw.reason)}</div></div></div>`;
+  }
+  h += `<div class="summary-strip"><div><div class="ss-num">${sm.total_points || 0}</div><div class="ss-text">точек у ${sm.svs_count || 0} СВ</div></div>
+    <div class="ss-divider"></div><div class="ss-explainer">${tmr ? 'Точки завтрашнего плана с 2+ пропусками подряд' : 'Точки с 2+ пропусками заказов подряд'}
+    <span class="ss-explainer-sub">${tmr ? 'Считаем по данным на конец сегодняшнего дня. Утром обновится.' : 'СВ по убыванию проблемных точек. Нажмите на СВ, затем на агента.'}</span></div></div>`;
+  if (!svs.length) {
+    h += tmr
+      ? `<div class="empty">${data.next_month ? 'План на следующий месяц ещё не загружен' : (data.planned_total === 0 ? 'Завтра нет плановых визитов — выходной' : `Запланировано ${data.planned_total} точек, проблемных (2+ пропуска подряд) нет 🎉`)}</div>`
+      : '<div class="empty">Проблемных точек нет 🎉</div>';
+  }
+  svs.forEach((v, i) => {
+    h += `<details class="agent-group ${v.severity === 'high' ? 'severity-high' : 'severity-mid'}" ontoggle="tmRtOpenSv(this, ${i})">
+      <summary><span class="name">${vgEsc(v.name)}</span><span class="meta"><span class="count">${v.points} точек · ${v.agents_count} агентов${v.three_plus ? ' · 3+: ' + v.three_plus : ''}</span><span class="chevron">▶</span></span></summary>
+      <div class="tm-sv-body" style="padding:6px 8px 8px"><div class="empty" style="padding:10px">Загрузка…</div></div></details>`;
+  });
+  return h + '</div>';
+}
+async function tmRtOpenSv(el, i) {
+  if (!el.open || el.dataset.loaded) return;
+  const data = _tmRtCache[_tmRtTab === 2 ? 'tomorrow' : 'today'], v = data.svs[i], body = el.querySelector('.tm-sv-body');
+  const k = (_tmRtTab === 2 ? 'T|' : 'D|') + v.name;
+  try {
+    if (!_tmRtSv[k]) {
+      const r = await fetch(`${API}/api/tm/${currentTelegramId}/svroute/sv?name=${encodeURIComponent(v.name)}${_tmRtTab === 2 ? '&d=tomorrow' : ''}`);
+      if (!r.ok) throw new Error(r.status);
+      _tmRtSv[k] = await r.json();
+    }
+    body.innerHTML = (_tmRtSv[k].agents || []).map(a => tmRtAgentHtml(a)).join('') || '<div class="empty">Нет данных</div>';
+    el.dataset.loaded = '1';
+  } catch (e) {
+    body.innerHTML = '<div class="empty">⚠️ Не удалось загрузить. Откройте СВ ещё раз.</div>';
+  }
+}
+function tmRtAgentHtml(agent) {
+  const points = agent.points || [];
+  let h = `<details class="agent-group ${agent.severity === 'high' ? 'severity-high' : 'severity-mid'}"><summary><span class="name">${vgEsc(agent.name)}</span>
+    <span class="meta"><span class="count">${points.length} точки${agent.points_with_off ? ` · вне: ${agent.points_with_off}` : ''}</span><span class="chevron">▶</span></span></summary>
+    <div class="grid-head"><span>Точка</span><span>2</span><span>3+</span><span>Вне</span></div>`;
+  points.forEach(pt => {
+    const ptOpen = pt.tt_code ? ` onclick="vgOpenPoint(${_vgReg(pt.agent || agent.name, pt)})" style="cursor:pointer"` : '';
+    h += `<div class="grid-row"${ptOpen}>
+      <span class="point-name">${pt.client ? `<span style="font-weight:700">${vgEsc(pt.client)}</span>${pt.tt_code ? ' <span style="color:var(--ink-soft)">›</span>' : ''}<br><span style="font-size:11px;font-weight:400;color:var(--ink-soft)">${vgEsc(pt.name)}</span>` : vgEsc(pt.name) + (pt.tt_code ? ' <span style="color:var(--ink-soft)">›</span>' : '')}${pt.streak_start ? `<br><span style="font-size:10px;font-weight:400;color:var(--ink-soft)">серия с ${pt.streak_start}${pt.missed_streak ? ` · ${pt.missed_streak} пропусков` : ''}</span>` : ''}</span>
+      <span class="mark">${pt.missed_2 ? '<span class="mark-dot two"></span>' : ''}</span>
+      <span class="mark">${pt.missed_3plus ? '<span class="mark-dot three"></span>' : ''}</span>
+      <span class="mark" style="font-size:13px;font-weight:700;color:${pt.off_route > 0 ? 'var(--red)' : 'var(--ink-soft)'}">${pt.off_route || 0}</span></div>`;
+  });
+  return h + '</details>';
+}
+
 async function loadRoute() {
   document.getElementById('mainContent').innerHTML = '<div class="loader"><div class="spinner"></div><span>Загрузка данных...</span></div>';
   try {
@@ -1205,7 +1349,7 @@ async function main() {
   }
   document.getElementById('topTitle').textContent = 'Маршрут';
   await loadDataVersion(telegramId);   // 16.11.2026: версия данных — брать ли экраны с телефона
-  await loadRoute();
+  await loadSvRoute();
 }
 
 main();
