@@ -389,6 +389,9 @@ details.focus-details[open] .focus-chevron { transform: rotate(90deg); }
 .ra-bar .tr span{display:block;height:100%;border-radius:4px}.ra-bar .v{text-align:right;font-weight:800}
 .ra-frm{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5}
 .ra-gaprow{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:2px}
+  .linkbar { display: flex; align-items: center; justify-content: space-between; padding: 0 20px 8px; flex-shrink: 0; }
+  .mat-btn { border: 0; background: #F6EDD3; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 100px; box-shadow: inset 0 0 0 1.5px #B9AE8F; cursor: pointer; }
+  .site-link { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--ink-soft); }
 </style>
 </head>
 <body>
@@ -545,6 +548,14 @@ function showRatingScope(i) {
   h += `</div><div style="font-size:11px;color:var(--muted);margin-top:8px;">${_rateClosed ? 'За месяц целиком' : 'С 1-го числа по вчера'}. Показаны первый, 3 места выше вас, вы и 1 ниже.</div>`;
   wide.innerHTML = h;
 }
+
+// 03.12.2026: «Материал» и сайт. Ссылка на материал одна; позже здесь будет список (Телеграм, ролики YouTube).
+const MATERIAL_URL = 'https://t.me/nikolaydoroshchuk';
+function openMaterial() {
+  try { const t = window.Telegram && Telegram.WebApp; if (t && t.openTelegramLink) return t.openTelegramLink(MATERIAL_URL); } catch (e) {}
+  window.open(MATERIAL_URL, '_blank');
+}
+
 
 const API = new URLSearchParams(window.location.search).get('dev') === '1'
   ? 'https://develop-production-0a2d.up.railway.app'
@@ -2180,7 +2191,8 @@ async function main() {
     <div style="padding:14px 16px 0;display:flex;align-items:center;gap:8px;">
       <div style="width:26px;height:26px;border-radius:8px;background:#8B8578;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0;">А</div>
       <div style="font-size:13px;color:#8B8578;"><span id="agentTeam" style="font-weight:700;color:#2C2A26;"></span>Агент <span id="agentBadgeName" style="font-weight:600;color:#2C2A26;"></span></div>
-    </div>
+      <button class="mat-btn" style="margin-left:auto;padding:5px 12px;font-size:12px;" onclick="openMaterial()">✍️ От автора</button>
+          </div>
     <div id="screen-route" class="screen ${startScreen==='route'?'active':''}"></div>
     <div id="screen-day" class="screen ${startScreen==='day'?'active':''}"></div>
     <div id="screen-stt"   class="screen ${startScreen==='stt'?'active':''}"></div>

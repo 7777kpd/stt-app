@@ -232,10 +232,15 @@
   .empty { text-align: center; padding: 40px 16px; color: var(--ink-soft); font-size: 14px; }
   .ok-card { background: var(--green-bg); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--green); }
   .more-chip { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--line); color: var(--ink-soft); cursor: pointer; }
-  .month-nav { display: flex; align-items: center; justify-content: space-between; margin: -4px 0 14px; }
-  .month-nav button { border: none; background: var(--card); border-radius: 100px; width: 32px; height: 32px; font-size: 15px; font-weight: 800; color: var(--ink-soft); cursor: pointer; }
+  .month-nav { display: flex; align-items: center; justify-content: space-between; margin: 0 0 14px; position: sticky; top: 6px; z-index: 5; background: var(--card); border: 1.5px solid #B9AE8F; border-radius: 100px; padding: 3px; box-shadow: 0 0 0 6px var(--bg), 0 4px 10px rgba(0,0,0,.15); }
+  .month-nav button { border: none; background: #CBBE95; border-radius: 100px; width: 32px; height: 32px; font-size: 15px; font-weight: 800; color: var(--ink-soft); cursor: pointer; }
   .month-nav button:disabled { opacity: .35; cursor: default; }
-  .month-nav span { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+  .month-nav span { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+  .tr-bars { display: flex; align-items: flex-end; gap: 6px; height: 96px; margin: 10px 0 4px; }
+  .tr-bars div { flex: 1; text-align: center; font-size: 10px; color: var(--ink-soft); }
+  .tr-bars i { display: block; border-radius: 5px 5px 0 0; background: #8B8578; margin-bottom: 3px; }
+  .tr-bars .on i { background: var(--ink); } .tr-bars .now i { background: #BDB6A6; }
+  .tr-bars b { display: block; font-size: 10.5px; color: var(--ink); }
   .cat-chips { overflow-x: auto; }
   .cat-sel { min-width: 84px; }
 
@@ -353,6 +358,9 @@
   .as-tile b { font-size: 24px; color: #8B8578; } .as-tile span { display: block; font-size: 11.5px; color: var(--ink-soft); }
   .as-sub { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--ink-soft); margin: 12px 0 2px; text-transform: uppercase; }
   .as-li { display: flex; justify-content: space-between; font-size: 13.5px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .linkbar { display: flex; align-items: center; justify-content: flex-start; padding: 0 20px 8px; flex-shrink: 0; }
+  .mat-btn { border: 0; background: #F6EDD3; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 100px; box-shadow: inset 0 0 0 1.5px #B9AE8F; cursor: pointer; }
+  .site-link { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--ink-soft); }
 </style>
 </head>
 <body>
@@ -367,11 +375,12 @@
     </div>
     <div class="top-pill" id="topPill" style="display:none"></div>
   </div>
+  <div class="linkbar"><button class="mat-btn" onclick="openMaterial()">✍️ От автора</button></div>
   <div class="content" id="mainContent"><div class="loader"><div class="spinner"></div><span>Загрузка данных...</span></div></div>
   <div class="tabbar">
     <button class="tab active" data-s="sum" onclick="go('sum')"><span class="icon">🧭</span>Сводка</button>
     <button class="tab" data-s="dyn" onclick="go('dyn')"><span class="icon">📈</span>Динамика</button>
-    <button class="tab" data-s="month" onclick="go('month')"><span class="icon">📊</span>Итоги месяца</button>
+    <button class="tab" data-s="month" onclick="go('month')"><span class="icon">📊</span>Итоги</button>
     <button class="tab" data-s="routes" onclick="go('routes')"><span class="icon">🗺</span>Маршруты</button>
   </div>
 </div>
@@ -386,6 +395,13 @@ function sysColor(v) { return v == null ? 'var(--ink-soft)' : v >= 75 ? 'var(--g
 const HI = { cats: 1, tasks: 1 };   // 09.10.2026: ТОП-5 — цель 75%, шкала системы
 const colorOf = k => HI[k] ? catColor : sysColor;
 const goalOf = k => HI[k] ? 90 : 75;
+
+// 03.12.2026: «Материал» и сайт. Ссылка на материал одна; позже здесь будет список (Телеграм, ролики YouTube).
+const MATERIAL_URL = 'https://t.me/nikolaydoroshchuk';
+function openMaterial() {
+  try { const t = window.Telegram && Telegram.WebApp; if (t && t.openTelegramLink) return t.openTelegramLink(MATERIAL_URL); } catch (e) {}
+  window.open(MATERIAL_URL, '_blank');
+}
 
 const API = new URLSearchParams(window.location.search).get('dev') === '1'
   ? 'https://develop-production-0a2d.up.railway.app'
@@ -457,7 +473,7 @@ const ddmm = iso => iso.slice(8, 10) + '.' + iso.slice(5, 7);
 const num = n => Number(n || 0).toLocaleString('ru-RU');
 const COLORS = ['#3B7DDB', '#3FAE6A', '#D98A3D', '#A93B30', '#7A5BC7', '#2A9D9A', '#C25C8F', '#8B8578'];
 
-const S = { id: null, sum: null, month: null, monthSel: null, screen: 'sum', open: {}, cat: null, rLevel: null, catsAll: {}, rShow: 5, fromSum: false, sumScroll: 0 };
+const S = { iper: 'week', wi: null, gc: {}, id: null, sum: null, month: null, monthSel: null, screen: 'sum', open: {}, cat: null, rLevel: null, catsAll: {}, rShow: 5, fromSum: false, sumScroll: 0 };
 
 function delta(d, unit) {
   if (d == null || isNaN(d)) return '';
@@ -1408,17 +1424,29 @@ function mCard(k, title, inner, note, val) {
     ${inner}<p class="card-note">${note}</p></details>`;
 }
 function screenMonth() {
+  if (S.iper !== 'month') return screenWeek();
   const m = S.month;
-  if (!m) return '<div class="loader"><div class="spinner"></div><span>Загрузка итогов месяца...</span></div>';
+  if (!m) return segBar() + '<div class="loader"><div class="spinner"></div><span>Загрузка итогов месяца...</span></div>';
   setPill(MONTHS[m.month - 1]);
   const nav = monthNav(m);
   // 01.12.2026: текущий месяц — с 1-го по вчера, сравнение с теми же днями прошлого месяца
   const cur = !!m.current;
   if (cur && m.empty) return nav + `<div class="empty">Месяц начался сегодня — первые цифры за ${MONTHS[m.month - 1]} появятся завтра.</div>`;
   if (!m.closed && !cur) return nav + `<div class="empty">Итоги за ${MONTHS[m.month - 1]} ${m.year} ещё не закрыты или пусты.</div>`;
-  const ddmm = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) : '';
+  const ddmm2 = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) : '';
   const pm = MONTHS[(m.month + 10) % 12];
+  return nav + periodBody(m, {
+    cur, key: 'mon', gq: cur ? 'p=cur' : `p=month&y=${m.year}&m=${m.month}`,
+    label: cur ? `Среднее за ${MONTHS[m.month - 1]} · по ${ddmm2(m.to)}` : `Среднее за ${MONTHS[m.month - 1]}`,
+    note: cur ? `Месяц идёт: с 1-го по ${ddmm2(m.to)}. Изменение — к тем же дням ${pm.toLowerCase()} (1–${ddmm2(m.prev_to).slice(0, 2)}). Нажмите на строку — увидите, из чего сложилась цифра.`
+              : `Итоги закрытого месяца. Изменение — к среднему за предыдущие месяцы (до 3, сколько есть в архиве). Нажмите на строку — увидите, из чего сложилась цифра.`
+  });
+}
+function periodBody(m, o) {
+  const cur = o.cur;
+  const ddmm = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) : '';
   const now = m.now, prev = m.prev, ch = sortedChildren(now), t = now.total, pt = prev ? prev.total.pct : {};
+  const GG = goldGroups(now, prev, o.gq), GN = GG[0], GP = GG[1];
   const pc = n => prev && prev.children[n] ? prev.children[n].pct : {};
   const rows = (k, fn, right) => ch.map(([n, c]) => barRow(esc(n), c.pct[k], fn, right ? right(n, c) : delta(dif(c.pct[k], pc(n)[k])), goalOf(k))).join('');
   const cats = Object.keys(t.cat_pct || {}).sort((a, b) => (t.cat_pct[b] ?? -1) - (t.cat_pct[a] ?? -1) || a.localeCompare(b));   // 14.10.2026: по убыванию
@@ -1426,24 +1454,23 @@ function screenMonth() {
   const levels = m.rating_levels || [];
   if (!S.rLevel || !levels.some(l => l.key === S.rLevel)) S.rLevel = levels.length ? levels[0].key : null;
   const rl = (m.ratings || {})[S.rLevel] || [];
-  return nav + (m.skipped && m.skipped.length ? `<div class="cb-skip" style="margin:0 2px 10px">Разрез — ${esc(String(m.child_level_name || '').toLowerCase())}: ${skippedNote(m.skipped).replace(/^<div class="cb-skip">|<\/div>$/g, '')}</div>` : '') + heroBlock(cur ? `Среднее за ${MONTHS[m.month - 1]} · по ${ddmm(m.to)}` : `Среднее за ${MONTHS[m.month - 1]}`, now, prev,
-      cur ? `Месяц идёт: с 1-го по ${ddmm(m.to)}. Изменение — к тем же дням ${pm.toLowerCase()} (1–${ddmm(m.prev_to).slice(0, 2)}). Нажмите на строку — увидите, из чего сложилась цифра.`
-          : `Итоги закрытого месяца. Изменение — к предыдущему месяцу. Нажмите на строку — увидите, из чего сложилась цифра.`, 'mon') +
-    mCard('stt', 'Клиентская база', `<div class="kb-text" style="margin-top:10px">ПАКБ <b>${num(t.pakb)}</b> · СТТ <b>${num(t.stt_pts)} шт</b> · АКБ <b>${num(t.akb_pts)}</b> · Не АКБ <b>${num(t.neakb_pts)}</b></div>${rows('stt', sysColor)}`,
-      'Доля точек СТТ от всей клиентской базы (ПАКБ) за месяц. СТТ — заказ в 75%+ плановых визитов.', t.pct.stt) +
+  return (m.skipped && m.skipped.length ? `<div class="cb-skip" style="margin:0 2px 10px">Разрез — ${esc(String(m.child_level_name || '').toLowerCase())}: ${skippedNote(m.skipped).replace(/^<div class="cb-skip">|<\/div>$/g, '')}</div>` : '') + heroBlock(o.label, GN, GP, o.note, o.key || 'mon', null) +
     mCard('sys', 'Система', `<div class="day-tiles-row">
         <div class="day-tile"><div class="val" style="color:${sysColor(t.pct.sys)}">${t.pct.sys ?? '—'}%</div><div class="lbl">системная</div></div>
         <div class="day-tile"><div class="val" style="color:${sysColor(t.pct.clean)}">${t.pct.clean ?? '—'}%</div><div class="lbl">чистая</div></div>
         <div class="day-tile"><div class="val">${num(t.off + t.ghost)}</div><div class="lbl">вне маршрута</div></div></div>
         ${rows('sys', sysColor, (n, c) => `<span>${delta(dif(c.pct.sys, pc(n).sys))} <span class="rating-delta neutral">· чистая ${c.pct.clean ?? '—'}%</span></span>`)}`,
       'Системная — заказы в плановый день ÷ план визитов. Чистая — без заказов вне маршрута и на точках не из плана.', t.pct.sys) +
-    (cats.length ? mCard('cats', 'Категории', `<div class="cat-chips">${cats.map(c => `<button class="cat-sel ${c === S.mcat ? 'on' : ''}" onclick="event.preventDefault();S.mcat='${jsq(c)}';S.open['m:cats']=true;render()"><span>${esc(c)}</span><b style="color:${c === S.mcat ? '#fff' : catColor(t.cat_pct[c])}">${t.cat_pct[c] ?? '—'}%</b></button>`).join('')}</div>
+    mCard('clean', 'Чистая', rows('clean', sysColor), 'Системная без заказов вне маршрута и на точках не из плана. Цель — 75%.', t.pct.clean) +
+    mCard('stt', 'СТТ точек', `<div class="kb-text" style="margin-top:10px">ПАКБ <b>${num(t.pakb)}</b> · СТТ <b>${num(t.stt_pts)} шт</b> · АКБ <b>${num(t.akb_pts)}</b> · Не АКБ <b>${num(t.neakb_pts)}</b></div>${rows('stt', sysColor)}`,
+      'Доля точек СТТ от всей клиентской базы (ПАКБ) за месяц. СТТ — заказ в 75%+ плановых визитов.', t.pct.stt) +
+    mCard('tasks', 'Удержание базы', rows('tasks', catColor), 'Точки с 2+ пропусками подряд, где СВ добился заказа в следующий плановый день. Цель — 90%.', t.pct.tasks) +
+    (S.goldOn ? '' : mCard('top5', 'ТОП-5 отстающих', rows('top5', sysColor), `${t.top5_routes} самых отстающих маршрутов (по 5 у каждого ТМ). Чистые заказы ÷ норма (75% плана визитов). Цель — 75%.`, t.pct.top5)) +
+    (cats.length && !S.goldOn ? mCard('cats', 'Категории', `<div class="cat-chips">${cats.map(c => `<button class="cat-sel ${c === S.mcat ? 'on' : ''}" onclick="event.preventDefault();S.mcat='${jsq(c)}';S.open['m:cats']=true;render()"><span>${esc(c)}</span><b style="color:${c === S.mcat ? '#fff' : catColor(t.cat_pct[c])}">${t.cat_pct[c] ?? '—'}%</b></button>`).join('')}</div>
         ${ch.filter(([, c]) => c.cat_pct[S.mcat] != null).map(([n, c]) => barRow(esc(n), c.cat_pct[S.mcat], catColor, delta(dif(c.cat_pct[S.mcat], prev && prev.children[n] ? prev.children[n].cat_pct[S.mcat] : null)), 90)).join('')}`,
       'Доля заказов с категорией. Считаются только те, за кем категория закреплена. Цель — 90%.', t.pct.cats) : '') +
-    (cur ? '<div class="gold-slot" data-q="p=cur"></div>' : `<div class="gold-slot" data-q="p=month&y=${m.year}&m=${m.month}"></div>`) +   // 01.12.2026: золото · приоритет
-    mCard('tasks', 'Удержание базы', rows('tasks', catColor), 'Точки с 2+ пропусками подряд, где СВ добился заказа в следующий плановый день. Цель — 90%.', t.pct.tasks) +
-    mCard('top5', 'ТОП-5 отстающих', rows('top5', sysColor), `${t.top5_routes} самых отстающих маршрутов (по 5 у каждого ТМ). Чистые заказы ÷ норма (75% плана визитов). Цель — 75%.`, t.pct.top5) +
-    (cur ? `<p class="card-note" style="margin:4px 4px 12px">Рейтинги и «Стабильность маршрутов» — в закрытом месяце, по ходу месяца места меняются каждый день.</p>` :
+    `<div class="gold-slot" data-q="${o.gq}"></div>` +   // 01.12.2026: золото · приоритет
+    (cur ? (o.tail != null ? o.tail : `<p class="card-note" style="margin:4px 4px 12px">Рейтинги и «Стабильность маршрутов» — в закрытом месяце, по ходу месяца места меняются каждый день.</p>`) :
     stabMonthCard(m) + pbMonthCard(m) +
     `<div class="day-card"><h3>Рейтинг по среднему</h3>
       <div class="rate-tabs">${levels.map(l => `<button class="${S.rLevel === l.key ? 'active' : ''}" onclick="S.rLevel='${l.key}';S.rShow=5;render()">${esc(l.name)}</button>`).join('')}</div>
@@ -1462,14 +1489,68 @@ async function pickMonthTab(cur) {
   await loadMonth(m, y); render();
   if (S.month && S.month.month) loadPbMonth(S.month.month, S.month.year);
 }
-function monthNav(m) {
-  const tabs = `<div class="rate-tabs" style="margin:0 0 10px"><button class="${m.current ? 'active' : ''}" onclick="pickMonthTab(true)">Текущий месяц</button><button class="${m.current ? '' : 'active'}" onclick="pickMonthTab(false)">Прошлый месяц</button></div>`;
-  if (m.current) return tabs;
-  return tabs + monthArrows(m);
+function monthNav(m) { return segBar() + monthArrows(m); }
+function segBar() {
+  return `<div class="rate-tabs" style="margin:2px 0 12px"><button class="${S.iper === 'week' ? 'active' : ''}" onclick="setIper('week')">Неделя</button><button class="${S.iper === 'month' ? 'active' : ''}" onclick="setIper('month')">Месяц</button></div>`;
+}
+async function setIper(p) {
+  if (S.iper === p) return;
+  S.iper = p; render();
+  if (p === 'month' && !S.month) { const [cm, cy] = curYM(); await loadMonth(cm, cy); render(); }
+  if (p === 'month' && S.month && S.month.month) loadPbMonth(S.month.month, S.month.year);
+}
+// ---------- Неделя (03.12.2026) ----------
+function weekList() {
+  const d = S.sum, a = (d.weeks || []).map(w => ({ g: w, start: w.start, end: w.end, cur: false }));
+  if (d.current) a.push({ g: d.current.now, start: d.current.start, end: d.current.end, cur: true, days: d.current.days, base: d.current.base });
+  return a;
+}
+function shiftWeek(step) { S.wi = (S.wi == null ? weekList().length - 1 : S.wi) + step; render(); }
+function goldAvg(p, g, q) {
+  const v = [p.sys, p.clean, p.stt, p.tasks, g, q];
+  return v.some(x => x == null) ? null : Math.round(v.reduce((a, b) => a + b, 0) / 6 * 10) / 10;
+}
+// Зоны с золотым заказом: среднее — из шести показателей (система, чистая, СТТ, удержание, золото, приоритет)
+function goldGroups(now, prev, q) {
+  if (!S.goldOn || !q) return [now, prev];
+  const G = S.gc[q];
+  if (G === undefined) { S.gc[q] = null; fetch(`${API}/api/gold/${S.id}/summary?${q}`).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { S.gc[q] = j && j.total ? j.total : false; render(); }); return [now, prev]; }
+  if (!G) return [now, prev];
+  const gold = G.o ? G.g / G.o * 100 : G.gold, cl = (g, avg) => avg == null ? g : { ...g, total: { ...g.total, pct: { ...g.total.pct, avg } } };
+  const nowA = goldAvg(now.total.pct, gold, G.prio);
+  const pA = prev && G.d_gold != null && G.d_prio != null ? goldAvg(prev.total.pct, gold - G.d_gold, G.prio - G.d_prio) : null;
+  return [cl(now, nowA), prev ? (pA == null ? cl(prev, null) && { ...prev, total: { ...prev.total, pct: { ...prev.total.pct, avg: null } } } : cl(prev, pA)) : prev];
+}
+function trendCard(L, sel) {
+  const vals = L.map(x => x.g.total.pct.avg);
+  const mx = Math.max(...vals.filter(v => v != null), 1);
+  return `<div class="day-card"><h3 style="margin:0">Тренд по неделям</h3><div class="tr-bars">${L.map((x, i) => {
+    const v = vals[i];
+    return `<div class="${i === sel ? 'on' : ''} ${x.cur ? 'now' : ''}" onclick="S.wi=${i};render()"><b>${v == null ? '—' : Math.round(v)}</b><i style="height:${v == null ? 2 : Math.max(4, Math.round(v / mx * 62))}px"></i>${x.cur ? 'идёт' : ddmm(x.start)}</div>`;
+  }).join('')}</div><p class="card-note">Балл (среднее) по неделям. Серая — неделя ещё идёт.</p></div>`;
+}
+function screenWeek() {
+  const L = weekList();
+  if (!L.length) return segBar() + '<div class="empty">Недельные итоги ещё не посчитаны. Они появятся после первой полной недели.</div>';
+  if (S.wi == null || S.wi < 0 || S.wi >= L.length) S.wi = L.length - 1;
+  const w = L[S.wi], i = S.wi;
+  const prior = w.cur ? w.base : avgGroups(L.slice(Math.max(0, i - 4), i).filter(x => !x.cur).map(x => x.g));
+  const n = prior ? prior.n : 0;
+  const e = new Date(w.end + 'T00:00:00'), span = w.cur ? (w.days > 1 ? `пн–${DOW[e.getDay()]}` : 'пн') : `${ddmm(w.start)}–${ddmm(w.end)}`;
+  setPill('неделя');
+  const nav = `<div class="month-nav"><button onclick="shiftWeek(-1)" ${i === 0 ? 'disabled' : ''}>‹</button><span>${w.cur ? 'Идёт · ' : ''}${span}${w.cur ? '' : ' · закрыта'}</span><button onclick="shiftWeek(1)" ${i === L.length - 1 ? 'disabled' : ''}>›</button></div>`;
+  const pm = { child_level_name: S.sum.child_level_name, skipped: S.sum.skipped, now: w.g, prev: prior, rating_levels: [], ratings: {}, closed: true };
+  const vs = n ? `к среднему за ${n === 1 ? 'прошлую неделю' : n + ' прошлые недели'}` : 'сравнить пока не с чем';
+  return segBar() + nav + trendCard(L, i) + periodBody(pm, {
+    cur: true, tail: '', key: 'wk', gq: `p=week&wd=${w.start}`,
+    label: w.cur ? `Неделя идёт · ${span}` : `Результат недели ${span}`,
+    note: w.cur ? `Неделя идёт, считаем ${span}. Изменение — ${vs} за те же дни. Итог недели зафиксируется в понедельник.`
+                : `Итог недели зафиксирован. Изменение — ${vs}. Нажмите на строку — увидите, из чего сложилась цифра.`
+  });
 }
 function monthArrows(m) {
   const t = new Date(S.sum ? S.sum.today + 'T00:00:00' : Date.now());
-  const isLast = (m.year * 12 + m.month) >= (t.getFullYear() * 12 + t.getMonth());       // архив — до прошлого месяца
+  const isLast = !!m.current;       // 03.12.2026: листаем до текущего месяца
   return `<div class="month-nav"><button onclick="shiftMonth(-1)">‹</button><span>${MONTHS[m.month - 1]} ${m.year}${m.closed ? ' · закрыт' : m.current ? ' · идёт' : ''}</span><button onclick="shiftMonth(1)" ${isLast ? 'disabled' : ''}>›</button></div>`;
 }
 async function shiftMonth(step) {
@@ -1499,8 +1580,8 @@ async function go(s, keepFrom) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.s === s));
   document.getElementById('mainContent').scrollTop = 0;
   render();
-  if (s === 'month' && !S.month) { const [cm, cy] = curYM(); await loadMonth(cm, cy); render(); }   // 01.12.2026: сначала текущий
-  if (s === 'month' && S.month && S.month.month) loadPbMonth(S.month.month, S.month.year);
+  if (s === 'month' && S.iper === 'month' && !S.month) { const [cm, cy] = curYM(); await loadMonth(cm, cy); render(); }   // 01.12.2026: сначала текущий
+  if (s === 'month' && S.iper === 'month' && S.month && S.month.month) loadPbMonth(S.month.month, S.month.year);
   if (s === 'routes' && !S.routes) { await loadRoutes(); render(); }
   if (s === 'assort' && !S.assort && !S.asLoading) loadAssort();
 }
