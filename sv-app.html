@@ -642,7 +642,36 @@ function switchTab(name) {
 // ============================================================
 // РЕНДЕР: МАРШРУТ
 // ============================================================
-function renderRoute(data) {
+// 03.12.2026: «Сегодня / Завтра» на экране «Маршрут» — вечером СВ видит, с кем выехать завтра.
+// «Завтра» грузится по нажатию (один раз), дальше из памяти экрана.
+let _svRouteToday = null, _svRouteTmr = null;
+function renderRouteTabs(data) {
+  _svRouteToday = data; _svRouteTmr = null;
+  return `<div id="routeSeg" style="display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.04);">
+    <div id="rsToday" onclick="svRouteTab(1)" style="flex:1;text-align:center;padding:9px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff;">Сегодня</div>
+    <div id="rsTmr" onclick="svRouteTab(2)" style="flex:1;text-align:center;padding:9px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink-soft);">Завтра</div>
+  </div><div id="routeBody">${renderRoute(data, false)}</div>`;
+}
+async function svRouteTab(n) {
+  const on = 'flex:1;text-align:center;padding:9px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff;';
+  const off = 'flex:1;text-align:center;padding:9px 4px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink-soft);';
+  const a = document.getElementById('rsToday'), b = document.getElementById('rsTmr'), body = document.getElementById('routeBody');
+  if (!a || !b || !body) return;
+  a.setAttribute('style', n === 1 ? on : off); b.setAttribute('style', n === 2 ? on : off);
+  if (n === 1) { body.innerHTML = renderRoute(_svRouteToday, false); return; }
+  if (_svRouteTmr) { body.innerHTML = renderRoute(_svRouteTmr, true); return; }
+  body.innerHTML = '<div class="empty">Загрузка…</div>';
+  try {
+    const r = await fetch(`${API}/api/sv/${_telegramId}/route?d=tomorrow`);
+    if (!r.ok) throw new Error(r.status);
+    _svRouteTmr = await r.json();
+    if (b.getAttribute('style') === on) body.innerHTML = renderRoute(_svRouteTmr, true);
+  } catch (e) {
+    body.innerHTML = '<div class="empty">⚠️ Не удалось загрузить «Завтра». Попробуйте позже.</div>';
+  }
+}
+
+function renderRoute(data, tmr) {
   const agents = data.agents || [];
   const summary = data.summary || {};
   const rideWith = data.ride_with;
@@ -655,7 +684,7 @@ function renderRoute(data) {
       <div class="ride-card">
         <span class="ride-icon">🚗</span>
         <div>
-          <div class="ride-title">С кем выехать сегодня</div>
+          <div class="ride-title">${tmr ? 'С кем выехать завтра · ' + (data.date || '').slice(0, 5) : 'С кем выехать сегодня'}</div>
           <div class="ride-name">${rideWith.agent}</div>
           <div class="ride-reason">${rideWith.reason}</div>
         </div>
@@ -671,13 +700,15 @@ function renderRoute(data) {
       </div>
       <div class="ss-divider"></div>
       <div class="ss-explainer">
-        Точки с 2+ пропусками заказов подряд
-        <span class="ss-explainer-sub">Месяц ни при чём — считаем последние визиты подряд. Вне — заказы на точке не в её день за время этой серии</span>
+        ${tmr ? 'Точки завтрашнего плана с 2+ пропусками подряд' : 'Точки с 2+ пропусками заказов подряд'}
+        <span class="ss-explainer-sub">${tmr ? 'Считаем по данным на конец сегодняшнего дня. Утром обновится.' : ''}${tmr ? '' : 'Месяц ни при чём — считаем последние визиты подряд. Вне — заказы на точке не в её день за время этой серии'}</span>
       </div>
     </div>`;
 
   if (agents.length === 0) {
-    html += '<div class="empty">Проблемных точек нет 🎉</div>';
+    html += tmr
+      ? `<div class="empty">${data.next_month ? 'План на следующий месяц ещё не загружен' : (data.planned_total === 0 ? 'Завтра нет плановых визитов — выходной' : 'На завтра проблемных точек нет 🎉')}</div>`
+      : '<div class="empty">Проблемных точек нет 🎉</div>';
   }
 
   agents.forEach(agent => {
@@ -1977,7 +2008,7 @@ async function main() {
 
   if (routeRes.status === 'fulfilled') {
     setSvName(routeRes.value.sv_name);
-    document.getElementById('screen-route').innerHTML = renderRoute(routeRes.value);
+    document.getElementById('screen-route').innerHTML = renderRouteTabs(routeRes.value);
   } else {
     err('screen-route', 'Ошибка загрузки маршрута');
   }
