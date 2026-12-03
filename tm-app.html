@@ -307,6 +307,9 @@
   .sp-load { font-size: 11px; color: var(--ink-soft); font-weight: 600; margin-top: 3px; }
   .sp-load b { color: var(--ink); }
   .sp-note { font-size: 10.5px; color: var(--ink-soft); line-height: 1.4; margin-top: 8px; padding: 9px 10px; background: rgba(240,234,220,.75); border-radius: 10px; }
+  .linkbar { display: flex; align-items: center; justify-content: flex-start; padding: 0 20px 8px; flex-shrink: 0; }
+  .mat-btn { border: 0; background: #F6EDD3; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 100px; box-shadow: inset 0 0 0 1.5px #B9AE8F; cursor: pointer; }
+  .site-link { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--ink-soft); }
 </style>
 </head>
 <body>
@@ -322,6 +325,7 @@
       </div>
       <div class="top-pill" id="topPill" style="display:none"></div>
     </div>
+    <div class="linkbar"><button class="mat-btn" onclick="openMaterial()">✍️ От автора</button></div>
     <div class="content" id="mainContent">
       <div class="loader"><div class="spinner"></div><span>Загрузка данных...</span></div>
     </div>
@@ -357,6 +361,14 @@ function scoreParts(p) {
 }
 function loadLine(v) { return v == null ? '' : `<div class="sp-load">Нагрузка плановых визитов <b>${v}%</b> от среднего</div>`; }
 const SCORE_NOTE = '';   // 16.10.2026: пояснение убрано — формула под плашками показывает, из чего балл
+
+
+// 03.12.2026: «От автора» и сайт. Ссылка одна; позже здесь будет список (Телеграм, ролики YouTube).
+const MATERIAL_URL = 'https://t.me/nikolaydoroshchuk';
+function openMaterial() {
+  try { const t = window.Telegram && Telegram.WebApp; if (t && t.openTelegramLink) return t.openTelegramLink(MATERIAL_URL); } catch (e) {}
+  window.open(MATERIAL_URL, '_blank');
+}
 
 
 const API = new URLSearchParams(window.location.search).get('dev') === '1'
