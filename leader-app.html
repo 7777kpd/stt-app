@@ -365,6 +365,7 @@
 </head>
 <body>
 <div class="phone">
+  <div class="linkbar" style="padding-top:12px;padding-bottom:0"><button class="mat-btn" onclick="openMaterial()">✍️ От автора</button></div>
   <div class="topbar">
     <div style="display:flex;flex-direction:column;min-width:0;">
       <div style="display:flex;align-items:center;gap:8px;"><h1 id="topTitle" style="margin:0 0 6px;">Загрузка...</h1><span onclick="refreshAll()" title="Обновить данные" style="cursor:pointer;font-size:17px;color:var(--ink-soft);margin-bottom:6px;">↻</span></div>
@@ -375,7 +376,6 @@
     </div>
     <div class="top-pill" id="topPill" style="display:none"></div>
   </div>
-  <div class="linkbar"><button class="mat-btn" onclick="openMaterial()">✍️ От автора</button></div>
   <div class="content" id="mainContent"><div class="loader"><div class="spinner"></div><span>Загрузка данных...</span></div></div>
   <div class="tabbar">
     <button class="tab active" data-s="sum" onclick="go('sum')"><span class="icon">🧭</span>Сводка</button>
