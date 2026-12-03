@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <script src="i18n.js?v=3"></script>
+<script src="weeks.js?v=1"></script>
 <script>
 // 02.12.2026: защита дашборда — подпись Telegram (initData) идёт с каждым запросом данных; сервер проверяет,
 // что дашборд открыл его владелец (или его руководитель / админ СТТ). Подпись есть только у Mini App
@@ -1401,7 +1402,10 @@ function buildRouteScreen(data) {
   render();
 }
 
-function buildSttScreen(data) {
+// 03.12.2026: «Итоги» — Неделя | Месяц (weeks.js)
+STTWeeks.cfg(API, 'agent', () => getTelegramId());
+function buildSttScreen(data) { _buildStt0(data); STTWeeks.decorate(document.getElementById('screen-stt')); }
+function _buildStt0(data) {
   _lastSttData = data;
   const mName = data.month || MONTHS[new Date().getMonth() + 1];
   const systemStt = data.system_stt ?? 0;
@@ -2205,7 +2209,7 @@ async function main() {
         <span class="nav-icon">📋</span>Итоги дня
       </button>
       <button class="nav-btn ${startScreen==='stt'?'active':''}" data-screen="stt" onclick="activateScreen('stt')">
-        <span class="nav-icon">📊</span>Итоги месяца
+        <span class="nav-icon">📊</span>Итоги
       </button>
       <button class="nav-btn ${startScreen==='att'?'active':''}" data-screen="att" onclick="activateScreen('att')">
         <span class="nav-icon">🔍</span>Анализ ТТ
