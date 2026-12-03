@@ -356,6 +356,7 @@
   .linkbar { display: flex; align-items: center; justify-content: flex-start; padding: 0 20px 8px; flex-shrink: 0; }
   .mat-btn { border: 0; background: #F6EDD3; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 100px; box-shadow: inset 0 0 0 1.5px #B9AE8F; cursor: pointer; }
   .site-link { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--ink-soft); }
+body.gold-on [data-cats]{display:none!important}
 </style>
 </head>
 <body>
@@ -1118,7 +1119,7 @@ function _renderStt0(data) {
         <div style="text-align:right"><span style="display:block;font-size:${isBest?22:18}px;font-weight:800;color:${isBest?'var(--green)':'var(--ink)'}">${r.avg_score}%</span>${deltaHtml}</div>
       </div>
       ${parts}
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${chips}</div>
+      <div data-cats="1" style="display:flex;gap:6px;flex-wrap:wrap">${chips}</div>
       ${tmFocusBlock(r.tm_focus)}
       ${pakbMiniBar(r.pakb)}
     </div>`;
@@ -1321,7 +1322,7 @@ function _renderStt0(data) {
       </div>
     </details>
 
-    ${catsHtml ? `<details class="card">
+    ${catsHtml ? `<details class="card" data-cats="1">
       <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;">
         <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);">🏷️ Категории</span>
         <div style="display:flex;align-items:center;gap:8px;">
@@ -1885,7 +1886,7 @@ function renderDay(data) {
   const catAvg = catPcts.length ? Math.round(catPcts.reduce((s,v)=>s+v,0) / catPcts.length) : null;
   const catAvgColor = catAvg == null ? 'var(--ink)' : catColor(catAvg);
   const categoriesHtml = Object.keys(catShares).length
-    ? `<details style="${cardStyle}">
+    ? `<details data-cats="1" style="${cardStyle}">
         <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;">
           <span style="${labelStyle}margin-bottom:0;">🏷️ Категории</span>
           <div style="display:flex;align-items:center;gap:6px;"><span style="font-size:20px;font-weight:700;color:${catAvgColor}">${catAvg!=null?catAvg+'%':'—'}</span><span style="font-size:13px;color:var(--ink-soft)">▶</span></div>
@@ -2280,6 +2281,7 @@ function vgPointCard(d) {
     }
     const d = await cache[key];
     if (el.isConnected) el.innerHTML = card(q, d);
+    if (d && d.show && !d.empty) document.body.classList.add('gold-on');   // 03.12.2026: золотая зона — категории не показываем
   }
   function scan() { document.querySelectorAll('.gold-slot:not([data-done])').forEach(fill); }
   new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
