@@ -1171,18 +1171,30 @@ function brPending(id){
   return {level: lv, off};
 }
 // 05.11.2026: до какого числа изменения Плана (смена дней, перенос точек) применяются с 1-го числа
+// 04.12.2026: список до 31 (было до 15) — чтобы изменения применялись в любой день месяца; предел на сервере — plan_db.APPLY_DAY_MAX
+function planSumTxt(d){
+  return d >= 31
+    ? 'Изменения Плана действуют в любой день месяца: новый План применяется сразу, с 1-го числа текущего месяца.'
+    : `План, пришедший до ${d} числа включительно, применяется сразу (с 1-го числа текущего месяца). Пришедший позже — со следующего месяца.`;
+}
 function planDayBlock(c, e){
   const B = S.brd[c.company_id];
   if(!brOK(c.company_id)) return '';
   const cur = +(B.plan_apply_day || 3);
-  const opts = Array.from({length:15}, (_, i) => i + 1).map(d => `<option value="${d}" ${d===cur?'selected':''}>${d}</option>`).join('');
-  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px">
-      <p class="lbl" style="margin:0">Новый План на месяц применяется сразу, если пришёл до</p>
-      <select id="f_pday" style="width:auto;padding:4px 8px;font-size:13px" ${e ? '' : 'disabled'} onchange="$('f_pday_s').disabled = +this.value === ${cur}; $('f_pday_ok').textContent = +this.value === ${cur} ? '' : 'Число изменено — нажмите «Сохранить».'">${opts}</select>
-      <span class="small" style="margin:0">числа включительно</span>
-      ${e ? `<button class="pri" id="f_pday_s" disabled style="padding:4px 12px" onclick="savePday('${esc(c.company_id)}')">Сохранить</button>` : ''}</div>
-    <p class="small" id="f_pday_ok" style="color:var(--ok)"></p>
-    <p class="small">Смена дней и перенос точек, пришедшие до этого числа, действуют с 1-го числа месяца. Позже — с 1-го числа следующего. Утренний забор до 12:00 считается предыдущим днём: клиент мог выгрузить вечером. Новые точки и закрытые клиенты учитываются всегда сразу.</p>`;
+  const opts = Array.from({length:31}, (_, i) => i + 1).map(d => `<option value="${d}" ${d===cur?'selected':''}>${d}</option>`).join('');
+  // 04.12.2026: блок выделен — раньше терялся среди мелких настроек (рамка акцентом, крупный выбор, итог простыми словами)
+  return `<div style="margin-top:18px;padding:14px 16px;background:var(--accent-bg);border:2px solid var(--accent);border-radius:10px">
+      <div style="font-weight:600;font-size:16px;color:var(--accent-ink);margin-bottom:2px">Правило изменения маршрутов (План)</div>
+      <p class="small" style="margin:0 0 10px;color:var(--ink-2)">Когда новый План начинает действовать. Выбор действует только для этой компании.</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:14px;font-weight:500">Применять сразу, если План пришёл до</span>
+        <select id="f_pday" style="width:auto;padding:7px 12px;font-size:16px;font-weight:600;border:2px solid var(--accent)" ${e ? '' : 'disabled'} onchange="$('f_pday_s').disabled = +this.value === ${cur}; $('f_pday_ok').textContent = +this.value === ${cur} ? '' : 'Число изменено — нажмите «Сохранить».'; $('f_pday_sum').textContent = planSumTxt(+this.value)">${opts}</select>
+        <span style="font-size:14px;font-weight:500">числа включительно</span>
+        ${e ? `<button class="pri" id="f_pday_s" disabled style="padding:7px 16px" onclick="savePday('${esc(c.company_id)}')">Сохранить</button>` : ''}</div>
+      <p style="margin:10px 0 0;font-size:14px;font-weight:500;color:var(--ink)" id="f_pday_sum">${planSumTxt(cur)}</p>
+      <p class="small" id="f_pday_ok" style="color:var(--ok);margin:6px 0 0"></p>
+      <p class="small" style="margin:6px 0 0">Касается смены дней и переноса точек. Утренний забор до 12:00 считается предыдущим днём: клиент мог выгрузить вечером. Новые точки и закрытые клиенты учитываются всегда сразу. Закрытые месяцы не меняются.</p>
+    </div>`;
 }
 // 06.11.2026: время отчётов с шагом 30 минут — значение списка = минуты от полуночи
 const tmin = (h, m) => (+h || 0) * 60 + (+m || 0);
