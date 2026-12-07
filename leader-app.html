@@ -361,6 +361,10 @@
   .linkbar { display: flex; align-items: center; justify-content: flex-start; padding: 0 20px 8px; flex-shrink: 0; }
   .mat-btn { border: 0; background: #F6EDD3; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 100px; box-shadow: inset 0 0 0 1.5px #B9AE8F; cursor: pointer; }
   .site-link { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); text-decoration: none; border-bottom: 1px dashed var(--ink-soft); }
+  .at-row { display: grid; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); text-align: center; }
+  .at-row span { line-height: 1.1; } .at-row b { font-size: 13px; } .at-row small { display: block; font-size: 9.5px; font-weight: 700; }
+  .at-row .at-n { text-align: left; font-size: 12.5px; } .at-hd { font-size: 10.5px; color: var(--ink-soft); font-weight: 700; border-top: 0; }
+  .at-b { font-weight: 800; } .at-b b { font-size: 14px; }
 </style>
 </head>
 <body>
@@ -379,9 +383,9 @@
   <div class="content" id="mainContent"><div class="loader"><div class="spinner"></div><span>Загрузка данных...</span></div></div>
   <div class="tabbar">
     <button class="tab active" data-s="sum" onclick="go('sum')"><span class="icon">🧭</span>Сводка</button>
-    <button class="tab" data-s="dyn" onclick="go('dyn')"><span class="icon">📈</span>Динамика</button>
     <button class="tab" data-s="month" onclick="go('month')"><span class="icon">📊</span>Итоги</button>
     <button class="tab" data-s="routes" onclick="go('routes')"><span class="icon">🗺</span>Маршруты</button>
+    <button class="tab" data-s="att" onclick="go('att')"><span class="icon">🎓</span>Аттестация</button>
   </div>
 </div>
 <script>
@@ -616,7 +620,7 @@ function compBlock6(c, p, key, dynName) {
     ${used.length ? `<div class="formula">(${used.map(v => Math.round(v * 10) / 10).join(' + ')}) ÷ ${used.length} = <b>${pc.avg == null ? '—' : pc.avg + '%'}</b></div>` : ''}
     <div class="kb-text">ПАКБ <b>${num(c.pakb)}</b> · СТТ <b>${num(c.stt_pts)} шт</b> · <b style="color:${sysColor(pc.stt)}">${pc.stt == null ? '—' : pc.stt + '%'}</b></div>
     ${offShareLine(pc, pp)}
-    ${dynName != null ? `<div class="to-dyn" onclick="openDyn('avg')">Динамика ${esc(dynName)} по неделям →</div>` : ''}
+    ${dynName != null ? `<div class="to-dyn" onclick="openDyn('avg')">Аттестация ${esc(dynName)} по месяцам →</div>` : ''}
   </div>`;
 }
 function compBlock(c, p, key, dynName) {
@@ -639,7 +643,7 @@ function compBlock(c, p, key, dynName) {
     <div class="kb-text">ПАКБ <b>${num(c.pakb)}</b> · СТТ <b>${num(c.stt_pts)} шт</b> · <b style="color:${sysColor(pc.stt)}">${pc.stt == null ? '—' : pc.stt + '%'}</b></div>
     ${offShareLine(pc, pp)}
     ${catChips(c.cat_pct, key)}
-    ${dynName != null ? `<div class="to-dyn" onclick="openDyn('avg')">Динамика ${esc(dynName)} по неделям →</div>` : ''}
+    ${dynName != null ? `<div class="to-dyn" onclick="openDyn('avg')">Аттестация ${esc(dynName)} по месяцам →</div>` : ''}
   </div>`;
 }
 
@@ -941,7 +945,7 @@ function cbMore(c, p, key, b, own) {
     <div class="kb-text">ПАКБ <b>${num(c.pakb)}</b> · СТТ <b>${num(c.stt_pts)} шт</b> · <b style="color:${sysColor(pc.stt)}">${pc.stt == null ? '—' : pc.stt + '%'}</b></div>
     ${offShareLine(pc, pp)}
     ${catChips(c.cat_pct, key)}
-    ${own ? `<div class="to-dyn" onclick="openDyn('avg')">Динамика ${S.sum.role === 'director' ? 'компании' : 'вашей зоны'} по неделям →</div>` : ''}
+    ${own ? `<div class="to-dyn" onclick="openDyn('avg')">Аттестация ${S.sum.role === 'director' ? 'компании' : 'вашей зоны'} по месяцам →</div>` : ''}
   </div>`;
 }
 function cbCard(name, sub, c, p, key, rank, b) {
@@ -1613,17 +1617,107 @@ async function shiftMonth(step) {
   if (S.month && S.month.month) loadPbMonth(S.month.month, S.month.year);
 }
 
+// ============================================================
+// 07.12.2026: «🎓 Аттестация» (вместо «Динамики») — балл из 5 частей по месяцам,
+// сравнение месяцев, линия тренда (пунктир, прямая по всем месяцам), подчинённые.
+// ============================================================
+const ATT_PARTS = [['sys', 'Системная'], ['clean', 'Чистая'], ['stt', 'СТТ точек'], ['cats', 'Категории'], ['tasks', 'Удержание']];
+async function loadAttest() {
+  S.attLoading = true; render();
+  try { S.att = await getJSON('attest', `${API}/api/leader/${S.id}/attest`); } catch (e) { S.att = { error: true }; }
+  S.attLoading = false; render();
+}
+const mShort = m => MONTHS[m.m - 1].slice(0, 3).toLowerCase() + (m.current ? '*' : '');
+const f1a = v => v == null ? '—' : String(Math.round(v * 10) / 10).replace('.', ',');
+function attTrend(vals) {                     // прямая по методу наименьших квадратов
+  const p = vals.map((v, i) => [i, v]).filter(x => x[1] != null);
+  if (p.length < 2) return null;
+  const n = p.length, sx = p.reduce((a, x) => a + x[0], 0), sy = p.reduce((a, x) => a + x[1], 0);
+  const sxy = p.reduce((a, x) => a + x[0] * x[1], 0), sxx = p.reduce((a, x) => a + x[0] * x[0], 0);
+  const k = (n * sxy - sx * sy) / ((n * sxx - sx * sx) || 1), b = (sy - k * sx) / n;
+  return { k, at: i => k * i + b };
+}
+function attChart(ms, vals) {
+  const W = 330, H = 120, n = vals.length, tr = attTrend(vals);
+  const all = vals.filter(v => v != null).concat(tr ? [tr.at(0), tr.at(n - 1)] : []);
+  const lo = Math.max(0, Math.min(...all) - 8), hi = Math.min(100, Math.max(...all) + 8);
+  const x = i => n > 1 ? 22 + i * (W - 44) / (n - 1) : W / 2, y = v => H - 18 - (v - lo) / ((hi - lo) || 1) * (H - 36);
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px">`;
+  if (tr) s += `<line x1="${x(0)}" y1="${y(tr.at(0)).toFixed(1)}" x2="${x(n - 1)}" y2="${y(tr.at(n - 1)).toFixed(1)}" stroke="#8B8578" stroke-width="2" stroke-dasharray="5 4"/>`;
+  const pts = vals.map((v, i) => v == null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean);
+  s += `<polyline fill="none" stroke="#A93B30" stroke-width="3" stroke-linejoin="round" points="${pts.join(' ')}"/>`;
+  vals.forEach((v, i) => {
+    if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#fff" stroke="#A93B30" stroke-width="2"/><text x="${x(i)}" y="${y(v) - 9}" font-size="11" font-weight="800" text-anchor="middle" fill="#2C2A26">${f1a(v)}</text>`;
+    s += `<text x="${x(i)}" y="${H - 3}" font-size="10.5" text-anchor="middle" fill="#8B8578">${mShort(ms[i])}</text>`;
+  });
+  return s + '</svg>' + (tr ? `<div class="ns-s"><span style="color:#A93B30">━</span> балл · <span style="color:#8B8578">┅</span> тренд: ${tr.k >= 0 ? '+' : '−'}${f1a(Math.abs(tr.k))} в месяц</div>` : '');
+}
+function attTable(ms, get) {
+  const cols = `grid-template-columns:78px repeat(${ms.length},1fr)`;
+  let h = `<div class="at-row at-hd" style="${cols}"><span></span>${ms.map(m => `<span>${mShort(m)}</span>`).join('')}</div>`;
+  for (const [k, lbl] of ATT_PARTS.concat([['avg', 'Балл']])) {
+    const vs = ms.map(m => (get(m) || {})[k]);
+    h += `<div class="at-row${k === 'avg' ? ' at-b' : ''}" style="${cols}"><span class="at-n">${lbl}</span>${vs.map((v, i) => {
+      const d = i && v != null && vs[i - 1] != null ? Math.round((v - vs[i - 1]) * 10) / 10 : null;
+      return `<span><b style="color:${v == null ? 'var(--ink-soft)' : colorOf(k === 'avg' ? 'sys' : k)(v)}">${f1a(v)}</b><small style="color:${d == null || !d ? 'transparent' : d > 0 ? 'var(--green)' : 'var(--red-dark)'}">${d == null || !d ? '·' : (d > 0 ? '▲' : '▼') + f1a(Math.abs(d))}</small></span>`;
+    }).join('')}</div>`;
+  }
+  return h;
+}
+function attToggle(i) { S.attOpen = S.attOpen === i ? null : i; render(); }
+function screenAttest() {
+  setPill('месяцы');
+  const A = S.att;
+  if (!A || (S.attLoading && !A)) return '<div class="loader"><div class="spinner"></div><span>Загрузка аттестации...</span></div>';
+  if (A.error) return '<div class="empty">⚠️ Не удалось загрузить аттестацию. Попробуйте позже.</div>';
+  const ms0 = A.months || [], st = ms0.findIndex(m => m.total && m.total.avg != null);
+  const ms = st >= 0 ? ms0.slice(st) : [];     // месяцы без данных в начале не показываем
+  if (!ms.length) return '<div class="empty">Закрытых месяцев в архиве ещё нет.</div>';
+  const vals = ms.map(m => m.total.avg), last = vals[vals.length - 1];
+  const fi = vals.findIndex(v => v != null), d = last != null && fi >= 0 ? last - vals[fi] : null;
+  const cur = ms[ms.length - 1];
+  // что сильнее всего изменилось с первого месяца
+  const moves = ATT_PARTS.map(([k, l]) => [l.toLowerCase(), (cur.total[k] ?? null) != null && ms[fi].total[k] != null ? cur.total[k] - ms[fi].total[k] : null])
+    .filter(x => x[1] != null).sort((a, b) => a[1] - b[1]);
+  const down = moves.filter(x => x[1] < -1).slice(0, 2), up = moves.filter(x => x[1] > 1).slice(-1);
+  let h = `<div class="ns-co"><div class="ns-h">Аттестация · ${S.sum.role === 'director' ? 'компания' : 'ваша зона'} · балл по месяцам</div>
+    <div class="ns-row"><span class="ns-big" style="color:${sysColor(last)}">${f1a(last)}%</span>${d != null ? `<span class="ns-d" style="color:${dCol(d)}">${d > 0 ? '▲' : '▼'} ${f1a(Math.abs(d))} с ${MONTHS[ms[fi].m - 1].toLowerCase().replace(/ь$|й$/, 'я').replace(/т$/, 'та')}</span>` : ''}</div>
+    <div class="ns-s">5 частей · цель 75%${cur.current ? ` · *${MONTHS[cur.m - 1].toLowerCase()} по ${ddmm(cur.to)}` : ''}</div>
+    ${attChart(ms, vals)}</div>`;
+  h += `<div class="day-card"><h3 style="margin:0 0 6px">Из чего балл · по месяцам</h3>${attTable(ms, m => m.total)}
+    ${down.length || up.length ? `<div class="ns-s" style="margin-top:8px">${down.length ? `Тянет вниз: ${down.map(x => `<b style="color:var(--ink)">${x[0]} −${f1a(Math.abs(x[1]))}</b>`).join(' и ')}` : ''}${down.length && up.length ? ' · ' : ''}${up.length ? `растёт: <b style="color:var(--ink)">${up[0][0]} +${f1a(up[0][1])}</b>` : ''} — с первого месяца.</div>` : ''}</div>`;
+  const names = [...new Set(ms.flatMap(m => Object.keys(m.children || {})))];
+  if (names.length > 1) {
+    const ppl = names.map(n => {
+      const vs = ms.map(m => ((m.children || {})[n] || {}).avg ?? null);
+      const f = vs.findIndex(v => v != null), lv = vs[vs.length - 1];
+      const tr = attTrend(vs);
+      return { n, vs, f, lv, dd: lv != null && f >= 0 && f < vs.length - 1 ? lv - vs[f] : null, k: tr ? tr.k : null };
+    }).sort((a, b) => (b.lv ?? -1) - (a.lv ?? -1));
+    h += `<div class="day-card"><h3 style="margin:0 0 4px">Аттестация · ${esc((A.child_level_name || '').toLowerCase())}</h3>
+      ${ppl.map((p, i) => {
+        const pts = p.vs.map((v, j) => v == null ? null : `${(j * 60 / Math.max(1, p.vs.length - 1) + 2).toFixed(0)},${(22 - Math.max(0, Math.min(100, v)) / 100 * 20).toFixed(1)}`).filter(Boolean);
+        return `<div class="ns-k" onclick="attToggle(${i})" style="cursor:pointer"><div style="min-width:0;flex:1"><b>${esc(p.n)}</b><small style="color:var(--ink-soft)">${p.f >= 0 ? `с ${mShort(ms[p.f])}: ${f1a(p.vs[p.f])} → ${f1a(p.lv)}` : ''}${p.k != null ? ` · тренд ${p.k >= 0 ? '+' : '−'}${f1a(Math.abs(p.k))}/мес` : ''}</small></div>
+          <svg viewBox="0 0 64 24" class="ns-ks"><polyline fill="none" stroke="${dCol(p.dd) === 'var(--ink-soft)' ? '#8B8578' : p.dd > 0 ? '#3FAE6A' : '#DC5B4E'}" stroke-width="2" points="${pts.join(' ')}"/></svg>
+          <b class="ns-kv" style="color:${sysColor(p.lv)};width:40px">${f1a(p.lv)}</b><b class="ns-kd" style="color:${dCol(p.dd)}">${p.dd == null ? '' : (p.dd > 0 ? '▲' : '▼') + f1a(Math.abs(p.dd))}</b></div>
+          ${S.attOpen === i ? `<div style="padding:4px 0 10px">${attTable(ms, m => (m.children || {})[p.n])}</div>` : ''}`;
+      }).join('')}
+      <div class="ns-s" style="margin-top:6px">Нажмите на человека — его части балла по месяцам.</div></div>`;
+  }
+  return h;
+}
+
 // ---------- Общее ----------
 function setPill(t) { const p = document.getElementById('topPill'); p.textContent = t; p.style.display = t ? '' : 'none'; }
-function openDyn(card) {
+function openDyn(card) {        // 07.12.2026: «Динамики» больше нет — ссылки ведут в «Аттестацию»
   if (S.screen === 'sum') { S.fromSum = true; S.sumScroll = document.getElementById('mainContent').scrollTop; }
-  S.open.dyn = card; go('dyn', true);
+  go('att', true);
 }
 function backToSum() { S.fromSum = false; go('sum', true); document.getElementById('mainContent').scrollTop = S.sumScroll; }
 function render() {
   const c = document.getElementById('mainContent'), y = c.scrollTop;
   if (!S.sum) return;
-  c.innerHTML = S.screen === 'sum' ? screenSummary() : S.screen === 'dyn' ? screenDynamics() : S.screen === 'routes' ? screenRoutes() : S.screen === 'assort' ? screenAssort() : screenMonth();
+  c.innerHTML = S.screen === 'sum' ? screenSummary() : S.screen === 'att' ? screenAttest() : S.screen === 'dyn' ? screenDynamics() : S.screen === 'routes' ? screenRoutes() : S.screen === 'assort' ? screenAssort() : screenMonth();
   c.scrollTop = y;
 }
 async function go(s, keepFrom) {
@@ -1636,6 +1730,7 @@ async function go(s, keepFrom) {
   if (s === 'month' && S.iper === 'month' && S.month && S.month.month) loadPbMonth(S.month.month, S.month.year);
   if (s === 'routes' && !S.routes) { await loadRoutes(); render(); }
   if (s === 'assort' && !S.assort && !S.asLoading) loadAssort();
+  if (s === 'att' && !S.att && !S.attLoading) loadAttest();
 }
 // 16.10.2026: «Маршруты» — отдельный запрос, только когда открыли вкладку
 async function loadRoutes() {
@@ -1676,8 +1771,9 @@ async function main() {
     S.goldOn = !!(S.gsum && S.gsum.show);
     S.gw = S.goldOn ? await gwp : null;
     if (S.goldOn) {
-      const t = document.querySelector('.tab[data-s="dyn"]');
-      if (t) { t.dataset.s = 'assort'; t.setAttribute('onclick', "go('assort')"); t.innerHTML = '<span class="icon">🏅</span>Ассортимент'; }
+      // 07.12.2026: «Ассортимент» — второй вкладкой, после «Сводки» (Динамики больше нет; «Аттестация» — последняя)
+      const t = document.querySelector('.tab[data-s="month"]');
+      if (t && !document.querySelector('.tab[data-s="assort"]')) t.insertAdjacentHTML('beforebegin', `<button class="tab" data-s="assort" onclick="go('assort')"><span class="icon">🏅</span>Ассортимент</button>`);
     }
   } catch (e) {
     if (e.status === 403) { m.innerHTML = '<div class="empty">Этот экран — для директора, руководителя филиала и руководителя продаж.</div>'; return; }
