@@ -624,7 +624,9 @@ function compBlock(c, p, key, dynName) {
   const pc = c.pct, pp = (p && p.pct) || {};
   // 07.12.2026: «ТОП-5 из 10» — сколько отстающих маршрутов из всех маршрутов человека
   const t5l = () => c.top5_routes ? `ТОП-${c.top5_routes} из ${c.plan_agents || c.agents}` : 'ТОП-5 отстающих';
-  const tiles = COMP.map(([k, lbl]) => `<div class="day-tile"><div class="val" style="color:${colorOf(k)(pc[k])}">${pc[k] == null ? '—' : pc[k] + '%'}</div><div class="lbl">${k === 'top5' ? t5l() : lbl}</div><div class="tile-d">${delta(dif(pc[k], pp[k]), '')}</div></div>`).join('');
+  // 07.12.2026: ТОП-5 в балл не входит — плитка серая, с пометкой «справка»
+  const off = k => k === 'top5' && pc.top5_in_avg === false;
+  const tiles = COMP.map(([k, lbl]) => `<div class="day-tile"${off(k) ? ' style="background:#EFEBE3;opacity:.75"' : ''}><div class="val" style="color:${off(k) ? 'var(--ink-soft)' : colorOf(k)(pc[k])}">${pc[k] == null ? '—' : pc[k] + '%'}</div><div class="lbl">${k === 'top5' ? t5l() : lbl}${off(k) ? '<br><span style="font-size:10px">справка · не в балле</span>' : ''}</div><div class="tile-d">${delta(dif(pc[k], pp[k]), '')}</div></div>`).join('');
   // 15.10.2026: ТОП-5 входит в балл только у ТМ и выше (pct.top5_in_avg с сервера)
   const used = COMP.filter(([k]) => pc[k] != null && (k !== 'top5' || pc.top5_in_avg !== false)).map(([k]) => pc[k]);
   const loadIn = pc.load_in_avg !== false && pc.load != null;
@@ -953,7 +955,7 @@ function cbCard(name, sub, c, p, key, rank, b) {
     ${cbMore(c, p, key, b, own)}</details>`;
 }
 const CB_HOW = () => `<details class="cb-how" ${S.open.cbhow ? 'open' : ''} ontoggle="S.open.cbhow=this.open"><summary>ℹ️ Как мы работаем <span class="br-arrow">›</span></summary><ul>
-  <li><b>Балл</b> в кольце — среднее частей: системная, чистая, СТТ точек, категории, удержание базы, ТОП-5 отстающих маршрутов. Нагрузка визитов — справка, в балл не входит. Хорошо — от 75%.</li>
+  <li><b>Балл</b> в кольце — среднее частей: системная, чистая, СТТ точек, категории, удержание базы. Нагрузка визитов и ТОП-5 отстающих — справка, в балл не входят. Хорошо — от 75%.</li>
   <li><b>Период</b> — с понедельника по вчера. ▲/▼ — к тем же дням прошлых недель в среднем (до 4 недель). Под каждой плашкой — её сдвиг.</li>
   <li><b>Нагрузка визитов</b> — плановых визитов агента за месяц к типичному агенту компании, норма 90–110%. У директора в балл не входит (по компании всегда около 100%) — показан разброс по агентам, тап открывает «Маршруты». У руководителей ниже — входит в балл.</li>
   <li><b>Порядок карточек</b> — от лучшего балла. Тап по карточке — формула, ПАКБ, СТТ, вне маршрута, призраки, слабые категории.</li>
