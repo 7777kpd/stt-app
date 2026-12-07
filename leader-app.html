@@ -1700,7 +1700,7 @@ function screenAttest() {
         return `<div class="ns-k" onclick="attToggle(${i})" style="cursor:pointer"><div style="min-width:0;flex:1"><b>${esc(p.n)}</b><small style="color:var(--ink-soft)">${p.f >= 0 ? `с ${mShort(ms[p.f])}: ${f1a(p.vs[p.f])} → ${f1a(p.lv)}` : ''}${p.k != null ? ` · тренд ${p.k >= 0 ? '+' : '−'}${f1a(Math.abs(p.k))}/мес` : ''}</small></div>
           <svg viewBox="0 0 64 24" class="ns-ks"><polyline fill="none" stroke="${dCol(p.dd) === 'var(--ink-soft)' ? '#8B8578' : p.dd > 0 ? '#3FAE6A' : '#DC5B4E'}" stroke-width="2" points="${pts.join(' ')}"/></svg>
           <b class="ns-kv" style="color:${sysColor(p.lv)};width:40px">${f1a(p.lv)}</b><b class="ns-kd" style="color:${dCol(p.dd)}">${p.dd == null ? '' : (p.dd > 0 ? '▲' : '▼') + f1a(Math.abs(p.dd))}</b></div>
-          ${S.attOpen === i ? `<div style="padding:4px 0 10px">${attTable(ms, m => (m.children || {})[p.n])}</div>` : ''}`;
+          ${S.attOpen === i ? `<div style="padding:4px 0 10px">${attChart(ms, p.vs)}${attTable(ms, m => (m.children || {})[p.n])}</div>` : ''}`;
       }).join('')}
       <div class="ns-s" style="margin-top:6px">Нажмите на человека — его части балла по месяцам.</div></div>`;
   }
