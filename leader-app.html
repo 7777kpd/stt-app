@@ -1302,7 +1302,7 @@ function top5Card(open) {
   return `<details class="day-card collapsible-card" ${open === 'top5' ? 'open' : ''} ontoggle="if(this.open)S.open.dyn='top5'">
     <summary><h3>ТОП-5 отстающих · ${mGen}</h3><span class="sum-right">${delta(dif(now, prev))}<span class="sum-val" style="color:${sysColor(now)}">${now == null ? '—' : now + '%'}</span></span></summary>
     <details class="how-box" ${S.open.t5what ? 'open' : ''} ontoggle="S.open.t5what=this.open"><summary>Что такое ТОП-5 отстающих ›</summary>
-      <div class="explain-in"><b>ТОП-5</b> — 5 самых отстающих маршрутов у каждого СВ (у ТМ и выше — сумма пятёрок его СВ). Выбираем <b>1-го числа</b> по итогам прошлого месяца и считаем <b>с 1-го по последнее число</b>. Итог закрывается вместе с месяцем.<br><br>
+      <div class="explain-in"><b>ТОП-5</b> — 5 самых отстающих маршрутов у каждого ТМ (у руководителя — сумма пятёрок его ТМ). Выбираем <b>1-го числа</b> по итогам прошлого месяца и считаем <b>с 1-го по последнее число</b>. Итог закрывается вместе с месяцем.<br><br>
       <b>Норма маршрута</b> — 75% от плана визитов (если план меньше среднего по команде — от среднего). Засчитываем чистые заказы, но не больше нормы.</div></details>
     <div class="period">За период <b>${d1}–${d2} ${mGen}</b> маршруты ТОП-5 ${mGen} сделали ${now ?? '—'}% нормы чистыми заказами.<br>${prev != null ? `Итог ${MONTHS_GEN[(T.prev_month || 12) - 1]} (пятёрка ${MONTHS_GEN[(T.prev_month || 12) - 1]}) — ${prev}%.` : 'Итога прошлого месяца пока нет.'}</div>
     <div class="chart-wrap">${chart(lines, pts.map(lab), 75, cut > 0 ? cut : null, cut > 0 ? '1 ' + MONTHS_GEN[pts[cut].month - 1] : '',
@@ -1490,7 +1490,7 @@ function periodBody(m, o) {
     mCard('stt', 'СТТ точек', `<div class="kb-text" style="margin-top:10px">ПАКБ <b>${num(t.pakb)}</b> · СТТ <b>${num(t.stt_pts)} шт</b> · АКБ <b>${num(t.akb_pts)}</b> · Не АКБ <b>${num(t.neakb_pts)}</b></div>${rows('stt', sysColor)}`,
       'Доля точек СТТ от всей клиентской базы (ПАКБ) за месяц. СТТ — заказ в 75%+ плановых визитов.', t.pct.stt) +
     mCard('tasks', 'Удержание базы', rows('tasks', catColor), 'Точки с 2+ пропусками подряд, где СВ добился заказа в следующий плановый день. Цель — 90%.', t.pct.tasks) +
-    (S.goldOn ? '' : mCard('top5', 'ТОП-5 отстающих', rows('top5', sysColor), `${t.top5_routes} самых отстающих маршрутов (по 5 у каждого СВ). Чистые заказы ÷ норма (75% плана визитов). Цель — 75%.`, t.pct.top5)) +
+    (S.goldOn ? '' : mCard('top5', 'ТОП-5 отстающих', rows('top5', sysColor), `${t.top5_routes} самых отстающих маршрутов (по 5 у каждого ТМ). Чистые заказы ÷ норма (75% плана визитов). Цель — 75%.`, t.pct.top5)) +
     (cats.length && !S.goldOn ? mCard('cats', 'Категории', `<div class="cat-chips">${cats.map(c => `<button class="cat-sel ${c === S.mcat ? 'on' : ''}" onclick="event.preventDefault();S.mcat='${jsq(c)}';S.open['m:cats']=true;render()"><span>${esc(c)}</span><b style="color:${c === S.mcat ? '#fff' : catColor(t.cat_pct[c])}">${t.cat_pct[c] ?? '—'}%</b></button>`).join('')}</div>
         ${ch.filter(([, c]) => c.cat_pct[S.mcat] != null).map(([n, c]) => barRow(esc(n), c.cat_pct[S.mcat], catColor, delta(dif(c.cat_pct[S.mcat], prev && prev.children[n] ? prev.children[n].cat_pct[S.mcat] : null)), 90)).join('')}`,
       'Доля заказов с категорией. Считаются только те, за кем категория закреплена. Цель — 90%.', t.pct.cats) : '') +
