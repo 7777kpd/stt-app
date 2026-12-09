@@ -912,7 +912,19 @@ function _gShort(n) {
        .replace(/\s*,\s*(?:Газ|Вакуум.*|Лоток.*|Відро.*)\s*$/i, '').replace(/\s+,/g, ',').trim();
   return t.length > 40 ? t.slice(0, 38).trim() + '…' : (t || String(n || ''));
 }
-function _gN(n) { return `<span title="${_pbEsc(n)}">${_pbEsc(_gShort(n))}</span>`; }
+// 09.12.2026: тап по короткому названию показывает полное (как в заказах клиента); ещё тап — обратно
+function _gFull(n) {
+  const f = [_gold, _goldPrev].map(g => g && g.full && g.full[n]).find(Boolean) || Object.values(_goldDays || {}).map(d => d && d.full && d.full[n]).find(Boolean);
+  return f && f.length ? f.join(' · ') : String(n || '');
+}
+function _gTap(el, ev) {
+  if (ev) ev.stopPropagation();
+  const open = el.dataset.o === '1';
+  el.dataset.o = open ? '' : '1';
+  el.textContent = open ? el.dataset.s : el.dataset.f;
+  el.style.whiteSpace = open ? '' : 'normal';
+}
+function _gN(n) { return `<span title="${_pbEsc(_gFull(n))}" data-s="${_pbEsc(_gShort(n))}" data-f="${_pbEsc(_gFull(n))}" style="cursor:pointer" onclick="_gTap(this,event)">${_pbEsc(_gShort(n))}</span>`; }
 let _gold = null, _goldOpen = {}, _goldPrev = null;   // 01.12.2026: _goldPrev — «Прошлый месяц»
 const _gCol = v => v == null ? '' : v >= 75 ? 'gm-g' : v >= 50 ? 'gm-a' : 'gm-r';
 const _gBar = v => v == null ? '#ECE5DC' : v >= 75 ? '#4E8B2E' : v >= 50 ? '#D9A03A' : '#D2534C';
@@ -967,7 +979,7 @@ function goldDaysHtml(tt) {
   return `<div style="margin-top:6px;border-top:1px dashed #E4DCD3">${x.days.map(d => `<div style="padding:7px 0;border-bottom:1px dashed #E4DCD3">
       <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700"><span style="display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#6D9A3A;color:#fff;font-size:${d.gold ? 17 : 12}px">${d.gold ? '⌖' : '✓'}</span>${d.d}
         <span style="margin-left:auto;font-size:12px;color:var(--muted);font-weight:600">${d.gold ? 'золотой' : 'заказ'} · ${d.g ? 'золото ✓' : 'без золота'} · рядом ${d.n} из ${x.of}</span></div>
-      <div class="gm-list" style="border:0;margin-top:5px;padding:0 0 0 30px">${d.g ? `<span class="gm-c au" title="${_pbEsc(x.gold_item)}">★ ЗОЛОТО</span>` : `<span class="gm-c au-no" title="${_pbEsc(x.gold_item)}">✕ НЕТ ЗОЛОТА</span>`}${d.items.map(n => `<span class="gm-c ok">${_gN(n)}</span>`).join('')}</div></div>`).join('')}</div>`;
+      <div class="gm-list" style="border:0;margin-top:5px;padding:0 0 0 30px">${d.g ? `<span class="gm-c au" style="cursor:pointer" data-s="★ ЗОЛОТО" data-f="★ ${_pbEsc(((x.full || {})[x.gold_item] || [x.gold_item]).join(' · '))}" onclick="_gTap(this,event)">★ ЗОЛОТО</span>` : `<span class="gm-c au-no" style="cursor:pointer" data-s="✕ НЕТ ЗОЛОТА" data-f="✕ ${_pbEsc(((x.full || {})[x.gold_item] || [x.gold_item]).join(' · '))}" onclick="_gTap(this,event)">✕ НЕТ ЗОЛОТА</span>`}${d.items.map(n => `<span class="gm-c ok">${_gN(n)}</span>`).join('')}</div></div>`).join('')}</div>`;
 }
 function goldTog(k, v) { if (k === 'top') _goldOpen.top = _goldOpen.top === v ? null : v; else _goldOpen[k] = !_goldOpen[k]; _pbRedraw(); }
 function goldTk(i) { const pt = _rtPoints[i]; if (!pt) return; const k = 't' + _nrTt(pt); _goldOpen[k] = !_goldOpen[k]; _pbRedraw(); }
